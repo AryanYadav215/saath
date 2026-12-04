@@ -8,7 +8,7 @@ const query = document.querySelector('#query');
 const signIn = '/signin-with-chatgpt?return_to=';
 let data = null;
 let category = '';
-let view = 'all';
+const view = location.pathname === '/activity' ? 'mine' : 'all';
 let toastTimer;
 const sampleOffers = new Set();
 const escape = value => String(value ?? '').replace(/[&<>"']/g, char => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' })[char]);
@@ -34,11 +34,6 @@ function announce(message) {
 function renderBoard() {
   document.querySelector('#board-title').textContent = view === 'all' ? 'Community ideas' : 'My activity';
   document.querySelector('#board-description').textContent = view === 'all' ? 'Find something you’d like to help make happen.' : 'Ideas you’ve posted and roles you’ve offered to help with.';
-  document.querySelectorAll('.nav-link').forEach(link => {
-    link.classList.toggle('selected', link.dataset.view === view);
-    if (link.dataset.view === view) link.setAttribute('aria-current', 'location');
-    else link.removeAttribute('aria-current');
-  });
   filters.innerHTML = ['', ...categories].map(name => `<button class="filter" type="button" data-filter="${escape(name)}" aria-pressed="${category === name}">${escape(name || 'All ideas')}</button>`).join('');
   if (!data) return;
   const search = query.value.trim().toLowerCase();
@@ -47,7 +42,7 @@ function renderBoard() {
   cards.innerHTML = visible.map(idea => {
     const [style, symbol] = styles[categories.indexOf(idea.category)] ?? styles[0];
     const spots = idea.roles.reduce((sum, role) => sum + role.capacity - role.filled - Number(sampleOffers.has(role.id)), 0);
-    const state = idea.completed ? 'Completed' : spots ? `${spots} open ${spots === 1 ? 'spot' : 'spots'}` : 'All spots filled';
+    const state = idea.attended ? 'Attendance confirmed' : idea.completed ? 'Completed' : spots ? `${spots} open ${spots === 1 ? 'spot' : 'spots'}` : 'All spots filled';
     return `<article class="card">
       <div class="card-band" data-category="${style}"><span class="category">${escape(idea.category)}</span><span class="category-symbol" aria-hidden="true">${symbol}</span></div>
       <div class="card-content"><p class="city">${escape(idea.city)}${idea.sample ? ' · Sample idea' : ''}</p>
@@ -79,13 +74,18 @@ function showIdea(idea) {
     const joined = role.joined || sampleOffers.has(role.id);
     const remaining = role.capacity - role.filled - Number(sampleOffers.has(role.id));
     const action = idea.completed || idea.own ? '' : joined ? `<button class="button secondary small" data-leave="${escape(role.id)}">Withdraw offer</button>` : remaining ? `<button class="button primary small" data-join="${escape(role.id)}">${idea.sample ? 'Try volunteering' : 'Offer to help'}</button>` : '';
-    const offers = idea.own && role.offers.length ? `<ul class="offer-list">${role.offers.map(offer => `<li>${escape(offer.name)} · ${escape(offer.contact)}</li>`).join('')}</ul>` : '';
+    const offers = idea.own && role.offers.length ? `<ul class="offer-list">${role.offers.map(offer => `
+      <li><span><strong>${escape(offer.name)}</strong> · ${escape(offer.contact)}</span>${idea.completed ? `
+        <button class="button secondary small" data-attendance="${escape(role.id)}/${escape(offer.reference)}" data-confirmed="${offer.attended}">${offer.attended ? 'Undo attendance' : 'Confirm attendance'}</button>` : ''}</li>`).join('')}</ul>` : '';
     return `<div class="role"><span class="role-title">${escape(role.title)}</span><span class="role-meta">${joined ? 'You offered to help · ' : ''}${remaining ? `${remaining} of ${role.capacity} spots open` : 'All spots filled'}</span>${action}${offers}</div>`;
   }).join('');
   show(`<p class="city">${escape(idea.category)} · ${escape(idea.city)}${idea.completed ? ' · Completed' : ''}</p>
     <h2 class="dialog-title" id="dialog-title">${escape(idea.title)}</h2>
     <p class="dialog-intro">${escape(idea.description)}</p><p class="note">${idea.sample ? 'Sample idea. You can try a role here to see how volunteering works.' : `Organized by ${escape(idea.organizer)}`}</p>
-    <p class="label">${idea.completed ? 'Volunteer roles' : 'Ways to help'}</p><div class="role-list">${roles}</div>
+    <p class="label">${idea.completed ? 'Volunteer roles' : 'Ways to help'}</p>
+    ${idea.own && idea.completed ? '<p class="note">Confirm only the volunteers you saw at the event. Each person earns points once per event.</p>' : ''}
+    ${idea.attended ? '<p class="note">Your organizer confirmed your attendance. Your points appear on your profile.</p>' : ''}
+    <div class="role-list">${roles}</div>
     <p class="error" role="alert" id="dialog-error" hidden></p>
     ${idea.own && !idea.completed ? '<div class="form-actions"><button class="button secondary" data-complete>Mark idea complete</button></div>' : ''}`);
   content.onclick = async event => {
@@ -105,6 +105,10 @@ function showIdea(idea) {
       return showOffer(idea, idea.roles.find(role => role.id === roleId));
     }
     if (control.dataset.leave) return mutate(control, `/api/roles/${roleId}/offer`, 'DELETE', undefined, idea.id, 'Volunteer offer withdrawn.');
+    if (control.dataset.attendance) {
+      const confirmed = control.dataset.confirmed === 'true';
+      return mutate(control, `/api/ideas/${idea.id}/attendance/${control.dataset.attendance}`, confirmed ? 'DELETE' : 'POST', confirmed ? undefined : {}, idea.id, confirmed ? 'Attendance cleared.' : 'Attendance confirmed.');
+    }
     if (control.hasAttribute('data-complete')) showCompletion(idea);
   };
 }
@@ -195,9 +199,6 @@ function openHash() {
 }
 
 document.querySelectorAll('[data-post]').forEach(button => { button.onclick = () => showPost(); });
-document.querySelectorAll('[data-view]').forEach(link => {
-  link.onclick = () => { view = link.dataset.view; category = ''; query.value = ''; renderBoard(); };
-});
 filters.onclick = event => {
   const filter = event.target.closest('[data-filter]');
   if (!filter) return;

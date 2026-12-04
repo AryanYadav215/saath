@@ -1,4 +1,4 @@
-import { readFile } from 'node:fs/promises';
+import { readdir, readFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { Readable } from 'node:stream';
 import { DatabaseSync } from 'node:sqlite';
@@ -16,7 +16,9 @@ if (!/^[a-z0-9_-]{1,80}$/i.test(user)) {
 
 const sqlite = new DatabaseSync(new URL('./saath-local.sqlite', import.meta.url), { timeout: 5000 });
 sqlite.exec('PRAGMA foreign_keys = ON; PRAGMA journal_mode = WAL;');
-const initialSchema = await readFile(new URL('./drizzle/0000_board.sql', import.meta.url), 'utf8');
+const migrationDir = new URL('./drizzle/', import.meta.url);
+const migrationFiles = (await readdir(migrationDir)).filter(file => /^\d{4}_.+\.sql$/.test(file)).sort();
+const migrations = await Promise.all(migrationFiles.map(file => readFile(new URL(file, migrationDir), 'utf8')));
 
 function transaction(run) {
   sqlite.exec('BEGIN IMMEDIATE');
@@ -31,10 +33,9 @@ function transaction(run) {
 }
 
 transaction(() => {
-  if (sqlite.prepare('PRAGMA user_version').get().user_version === 0) {
-    sqlite.exec(initialSchema);
-    sqlite.exec('PRAGMA user_version = 1');
-  }
+  const version = sqlite.prepare('PRAGMA user_version').get().user_version;
+  for (const sql of migrations.slice(version)) sqlite.exec(sql);
+  if (version < migrations.length) sqlite.exec(`PRAGMA user_version = ${migrations.length}`);
 });
 
 const db = {
@@ -61,7 +62,10 @@ const server = createServer(async (incoming, outgoing) => {
     return;
   }
   try {
-    const init = { method: incoming.method, headers: { ...incoming.headers, 'oai-authenticated-user-id': user } };
+    const headers = new Headers(incoming.headers);
+    headers.set('oai-authenticated-user-id', user);
+    headers.set('oai-authenticated-user-email', `${user}@example.test`);
+    const init = { method: incoming.method, headers };
     if (incoming.method !== 'GET' && incoming.method !== 'HEAD') {
       init.body = Readable.toWeb(incoming);
       init.duplex = 'half';

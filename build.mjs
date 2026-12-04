@@ -2,10 +2,12 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 
 await mkdir('dist/server', { recursive: true });
 const assets = {};
-for (const [file, mime] of Object.entries({ 'index.html': 'text/html; charset=utf-8', 'style.css': 'text/css; charset=utf-8', 'app.js': 'text/javascript; charset=utf-8', 'mela.jpg': 'image/jpeg' })) {
+const pages = { 'index.html': '/', 'activity.html': '/activity', 'profile.html': '/profile', 'leaderboard.html': '/leaderboard' };
+const types = { html: 'text/html; charset=utf-8', css: 'text/css; charset=utf-8', js: 'text/javascript; charset=utf-8', jpg: 'image/jpeg' };
+for (const file of [...Object.keys(pages), 'style.css', 'app.js', 'profile.js', 'leaderboard.js', 'api.js', 'mela.jpg']) {
   try {
     const data = await readFile(`public/${file}`);
-    assets[file === 'index.html' ? '/' : `/${file}`] = [mime, data.toString('base64')];
+    assets[pages[file] ?? `/${file}`] = [types[file.split('.').at(-1)], data.toString('base64')];
   } catch (error) {
     if (file !== 'mela.jpg' || error.code !== 'ENOENT') throw error;
   }

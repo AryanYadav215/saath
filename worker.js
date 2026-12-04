@@ -20,30 +20,124 @@ const examples = [
 const json = (data, status = 200) => Response.json(data, { status, headers: { 'Cache-Control': 'no-store' } });
 const fail = (error, status = 400) => json({ error }, status);
 const clean = (value, max) => typeof value === 'string' && value.trim().length <= max ? value.trim() : '';
+const pointsPerEvent = 10;
+function account(request) {
+  const id = request.headers.get('oai-authenticated-user-id');
+  const email = request.headers.get('oai-authenticated-user-email');
+  return id && email ? { id, email } : null;
+}
+async function attendanceRef(role, user) {
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`${role}:${user}`));
+  return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('');
+}
+
+async function profile(db, user) {
+  return db.prepare(`SELECT display_name AS name, city, region, country, ranked,
+    (SELECT COUNT(*) FROM attendance WHERE user_id = ?) AS events
+    FROM (SELECT 1) LEFT JOIN profiles ON profiles.user_id = ?`).bind(user, user).first();
+}
+
+async function saveProfile(db, user, body) {
+  const name = clean(body.name, 60);
+  const city = clean(body.city, 70);
+  const region = clean(body.region, 70);
+  const country = clean(body.country, 2).toUpperCase();
+  if (!name || !city || !region || !/^[A-Z]{2}$/.test(country)) return fail('Enter a display name, area, state and two-letter country code.');
+  await db.prepare(`INSERT INTO profiles (user_id, display_name, city, region, country, ranked) VALUES (?, ?, ?, ?, ?, ?)
+    ON CONFLICT (user_id) DO UPDATE SET display_name = excluded.display_name, city = excluded.city,
+      region = excluded.region, country = excluded.country, ranked = excluded.ranked`).bind(user, name, city, region, country, Number(body.ranked === true)).run();
+  return json({ ok: true });
+}
+
+async function leaderboard(db, user, scope) {
+  const areas = { city: ['AND p.region = ? COLLATE NOCASE AND p.city = ? COLLATE NOCASE', ['region', 'city']], region: ['AND p.region = ? COLLATE NOCASE', ['region']], country: ['', []] };
+  if (!Object.hasOwn(areas, scope)) return fail('Choose an area, state or country.');
+  const location = await profile(db, user);
+  if (!location.country) return json({ needsProfile: true, pointsPerEvent, rows: [] });
+  const [filter, fields] = areas[scope];
+  const { results } = await db.prepare(`SELECT p.display_name AS name, p.city, p.region, COUNT(a.idea_id) AS events
+    FROM profiles p JOIN attendance a ON a.user_id = p.user_id
+    WHERE p.ranked = 1 AND p.country = ? ${filter}
+    GROUP BY p.user_id ORDER BY events DESC, p.display_name COLLATE NOCASE, p.user_id LIMIT 50`)
+    .bind(location.country, ...fields.map(field => location[field])).all();
+  return json({ location, pointsPerEvent, rows: results });
+}
+
+async function allowAction(db, user, action, maximum) {
+  const bucket = Math.floor(Date.now() / 3600000);
+  const [result] = await db.batch([
+    db.prepare(`INSERT INTO action_limits (user_id, action, bucket, attempts) VALUES (?, ?, ?, 1)
+      ON CONFLICT (user_id, action, bucket) DO UPDATE SET attempts = attempts + 1 WHERE attempts < ?`).bind(user, action, bucket, maximum),
+    db.prepare('DELETE FROM action_limits WHERE bucket < ?').bind(bucket - 24),
+  ]);
+  return Boolean(result.meta.changes);
+}
+
+async function checkAttendance(db, organizer, idea, role, reference, attended) {
+  const { results } = await db.prepare(`SELECT o.user_id FROM offers o JOIN roles r ON r.id = o.role_id
+    JOIN ideas i ON i.id = r.idea_id WHERE r.id = ? AND i.id = ? AND i.owner_id = ? AND i.completed = 1`)
+    .bind(role, idea, organizer).all();
+  const references = await Promise.all(results.map(offer => attendanceRef(role, offer.user_id)));
+  const candidate = results[references.indexOf(reference)];
+  if (!candidate) return fail('Only the organizer can confirm a volunteer on a completed idea.', 403);
+  if (attended) {
+    await db.prepare('INSERT OR IGNORE INTO attendance (idea_id, user_id) VALUES (?, ?)').bind(idea, candidate.user_id).run();
+  } else {
+    await db.prepare('DELETE FROM attendance WHERE idea_id = ? AND user_id = ?').bind(idea, candidate.user_id).run();
+  }
+  return json({ ok: true });
+}
+
+async function readBody(request) {
+  if (request.headers.get('content-type')?.split(';')[0].trim().toLowerCase() !== 'application/json') return fail('Expected a JSON request.', 415);
+  if (!request.body) return fail('Invalid submission.');
+  const reader = request.body.getReader();
+  const decoder = new TextDecoder();
+  let raw = '';
+  let size = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    size += value.byteLength;
+    if (size > 12000) {
+      await reader.cancel();
+      return fail('The submission is too long.', 413);
+    }
+    raw += decoder.decode(value, { stream: true });
+  }
+  try {
+    const body = JSON.parse(raw + decoder.decode());
+    return body && typeof body === 'object' && !Array.isArray(body) ? body : fail('Invalid submission.');
+  } catch { return fail('Invalid submission.'); }
+}
 
 async function list(db, user) {
   const [ideas, roles, contacts] = await db.batch([
-    db.prepare('SELECT * FROM ideas ORDER BY created_at DESC, id DESC'),
+    db.prepare(`SELECT ideas.*, EXISTS (SELECT 1 FROM attendance WHERE idea_id = ideas.id AND user_id = ?) AS attended
+      FROM ideas ORDER BY created_at DESC, id DESC`).bind(user),
     db.prepare(`SELECT roles.*, COUNT(offers.user_id) AS filled,
       MAX(CASE WHEN offers.user_id = ? THEN 1 ELSE 0 END) AS joined
       FROM roles LEFT JOIN offers ON offers.role_id = roles.id
       GROUP BY roles.id ORDER BY roles.position`).bind(user),
-    db.prepare(`SELECT offers.role_id, offers.display_name, offers.contact FROM offers
+    db.prepare(`SELECT offers.user_id, offers.role_id, offers.display_name, offers.contact,
+      attendance.user_id IS NOT NULL AS attended FROM offers
       JOIN roles ON roles.id = offers.role_id JOIN ideas ON ideas.id = roles.idea_id
+      LEFT JOIN attendance ON attendance.idea_id = ideas.id AND attendance.user_id = offers.user_id
       WHERE ideas.owner_id = ?`).bind(user),
   ]);
   const rolesByIdea = new Map();
   const contactsByRole = new Map();
-  for (const contact of contacts.results) {
+  const references = await Promise.all(contacts.results.map(contact => attendanceRef(contact.role_id, contact.user_id)));
+  for (const [index, contact] of contacts.results.entries()) {
     if (!contactsByRole.has(contact.role_id)) contactsByRole.set(contact.role_id, []);
-    contactsByRole.get(contact.role_id).push({ name: contact.display_name, contact: contact.contact });
+    contactsByRole.get(contact.role_id).push({ reference: references[index], name: contact.display_name, contact: contact.contact, attended: Boolean(contact.attended) });
   }
   for (const role of roles.results) {
     if (!rolesByIdea.has(role.idea_id)) rolesByIdea.set(role.idea_id, []);
     rolesByIdea.get(role.idea_id).push({ id: role.id, title: role.title, capacity: role.capacity, filled: role.filled, joined: Boolean(role.joined), offers: contactsByRole.get(role.id) ?? [] });
   }
-  return ideas.results.map(({ id, title, category, city, description, organizer, owner_id, completed }) => ({
-    id, title, category, city, description, organizer, completed: Boolean(completed), own: owner_id === user, roles: rolesByIdea.get(id) ?? [],
+  return ideas.results.map(({ id, title, category, city, description, organizer, owner_id, completed, attended }) => ({
+    id, title, category, city, description, organizer, completed: Boolean(completed), attended: Boolean(attended), own: owner_id === user, roles: rolesByIdea.get(id) ?? [],
   }));
 }
 
@@ -82,26 +176,43 @@ async function offer(db, user, role, method, body) {
 }
 
 async function api(request, env, pathname) {
-  const user = request.headers.get('oai-authenticated-user-id') || '';
-  if (request.method === 'GET' && pathname === '/api/ideas') return json({ signedIn: Boolean(user), ideas: [...await list(env.DB, user), ...examples] });
-  if (!user) return fail('Sign in to continue.', 401);
-  if (request.headers.get('origin') && request.headers.get('origin') !== new URL(request.url).origin) return fail('Invalid request origin.', 403);
+  const signedIn = account(request);
+  if (!signedIn) return fail('Sign in to continue.', 401);
+  const user = signedIn.id;
+  const method = request.method;
+  const db = env.DB;
+  if (method === 'GET' && pathname === '/api/ideas') return json({ signedIn: true, ideas: [...await list(db, user), ...examples] });
+  if (method === 'GET' && pathname === '/api/profile') return json({ ...await profile(db, user), email: signedIn.email, pointsPerEvent });
+  if (method === 'GET' && pathname === '/api/leaderboard') return leaderboard(db, user, new URL(request.url).searchParams.get('scope') || 'city');
+  if (request.headers.get('sec-fetch-site') === 'cross-site' || (request.headers.get('origin') && request.headers.get('origin') !== new URL(request.url).origin)) return fail('Invalid request origin.', 403);
   let body = {};
-  if (request.method === 'POST') {
-    if (!request.headers.get('content-type')?.includes('application/json')) return fail('Expected a JSON request.', 415);
-    const raw = await request.text();
-    if (raw.length > 12000) return fail('The submission is too long.', 413);
-    try { body = JSON.parse(raw); } catch { return fail('Invalid submission.'); }
-    if (!body || typeof body !== 'object' || Array.isArray(body)) return fail('Invalid submission.');
+  if (method === 'POST') {
+    body = await readBody(request);
+    if (body instanceof Response) return body;
   }
-  if (request.method === 'POST' && pathname === '/api/ideas') return create(env.DB, user, body);
+  if (method === 'POST' && pathname === '/api/profile') {
+    if (!await allowAction(db, user, 'profile', 20)) return fail('Too many updates. Please try again later.', 429);
+    return saveProfile(db, user, body);
+  }
+  if (method === 'POST' && pathname === '/api/ideas') {
+    if (!await allowAction(db, user, 'post', 3)) return fail('You have reached the hourly posting limit.', 429);
+    return create(db, user, body);
+  }
+  const attendance = pathname.match(/^\/api\/ideas\/([\da-f-]{36})\/attendance\/([\da-f-]{36})\/([\da-f]{64})$/);
+  if (attendance && ['POST', 'DELETE'].includes(method)) {
+    if (!await allowAction(db, user, 'attendance', 350)) return fail('Too many attendance updates. Please try again later.', 429);
+    return checkAttendance(db, user, attendance[1], attendance[2], attendance[3], method === 'POST');
+  }
   const completion = pathname.match(/^\/api\/ideas\/([\da-f-]{36})\/complete$/);
   if (request.method === 'POST' && completion) {
     const result = await env.DB.prepare('UPDATE ideas SET completed = 1 WHERE id = ? AND owner_id = ?').bind(completion[1], user).run();
     return result.meta.changes ? json({ ok: true }) : fail('You can only close your own idea.', 403);
   }
   const role = pathname.match(/^\/api\/roles\/([\da-f-]{36})\/offer$/);
-  if (role && ['POST', 'DELETE'].includes(request.method)) return offer(env.DB, user, role[1], request.method, body);
+  if (role && ['POST', 'DELETE'].includes(method)) {
+    if (!await allowAction(db, user, 'offer', 20)) return fail('You have reached the hourly volunteer action limit.', 429);
+    return offer(db, user, role[1], method, body);
+  }
   return fail('Page not found.', 404);
 }
 
@@ -117,8 +228,17 @@ export default {
     }
     const asset = Object.hasOwn(assets, pathname) ? assets[pathname] : null;
     if (!asset) return new Response('Page not found', { status: 404 });
+    const isPage = asset[0].startsWith('text/html');
+    if (isPage && !account(request)) {
+      const signIn = new URL('/signin-with-chatgpt', request.url);
+      signIn.searchParams.set('return_to', pathname);
+      return new Response(null, { status: 302, headers: { Location: signIn.href, 'Cache-Control': 'no-store' } });
+    }
     return new Response(request.method === 'HEAD' ? null : Uint8Array.from(atob(asset[1]), char => char.charCodeAt(0)), {
-      headers: { 'Content-Type': asset[0], 'X-Content-Type-Options': 'nosniff' },
+      headers: {
+        'Content-Type': asset[0], 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'same-origin',
+        ...(isPage ? { 'Cache-Control': 'no-store', 'Content-Security-Policy': "default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; object-src 'none'; base-uri 'none'; form-action 'self'" } : {}),
+      },
     });
   },
 };
