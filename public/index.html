@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#faf7f1">
+  <meta name="description" content="Post an idea for your community. Find people who can help make it happen.">
+  <title>Saath · The community board</title>
+  <link rel="stylesheet" href="/style.css">
+  <script defer src="/app.js"></script>
+</head>
+<body>
+  <header class="header">
+    <div class="wrap topbar">
+      <a class="brand" href="/" aria-label="Saath home"><span class="brand-mark" aria-hidden="true">✿</span>saath<span class="brand-dot">.</span></a>
+      <nav aria-label="Main navigation">
+        <a class="nav-link selected" href="#ideas" data-view="all">Explore ideas</a>
+        <a class="nav-link" href="#ideas" data-view="mine">My activity</a>
+      </nav>
+      <button class="button primary small" data-post><span aria-hidden="true">＋</span> Post an idea</button>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="hero-copy">
+        <div class="eyebrow"><span aria-hidden="true">✦</span> THE COMMUNITY BOARD</div>
+        <h1 id="hero-title">Good things<br>happen <em>together.</em></h1>
+        <p>Post an idea for your community or lend a hand to someone already getting started.</p>
+        <div class="hero-actions">
+          <button class="button warm" data-post><span aria-hidden="true">＋</span> Post an idea</button>
+          <a class="button ghost" href="#ideas" data-view="all">Explore ideas</a>
+        </div>
+      </div>
+      <div class="hero-visual">
+        <span class="hero-wheel" aria-hidden="true"></span>
+        <a class="art-label" href="#idea-mela"><span class="art-star" aria-hidden="true">✦</span><span><small>SEE A SAMPLE IDEA</small><strong>A day at the mela</strong></span></a>
+      </div>
+    </section>
+
+    <section id="ideas" class="board" aria-labelledby="board-title">
+      <div class="board-heading">
+        <div><h2 id="board-title">Community ideas</h2><p id="board-description">Find something you’d like to help make happen.</p></div>
+        <label class="search"><span aria-hidden="true">⌕</span><input id="query" type="search" placeholder="Search ideas or cities" aria-label="Search ideas or cities"></label>
+      </div>
+      <div class="filters" aria-label="Filter ideas" id="filters"></div>
+      <div id="cards" class="cards" aria-busy="true"><p class="empty">Loading the community board…</p></div>
+    </section>
+  </main>
+  <footer class="wrap footer"><a class="brand" href="/" aria-label="Saath home"><span class="brand-mark" aria-hidden="true">✿</span>saath<span class="brand-dot">.</span></a><span>A place to do good, together.</span></footer>
+
+  <dialog id="dialog" aria-labelledby="dialog-title"><div class="dialog-body"><button type="button" class="close" data-close aria-label="Close dialog">×</button><div id="dialog-content"></div></div></dialog>
+  <div class="toast" id="toast" role="status" hidden></div>
+</body>
+</html>
