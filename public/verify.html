@@ -7,13 +7,14 @@
   <main class="auth-main auth-main-single">
     <section class="auth-card" aria-labelledby="auth-title">
       <h1 id="auth-title">Verify your email</h1>
-      <p>Enter the email address you used to request this link.</p>
+      <p>Enter the email and password you chose during sign-up.</p>
       <form method="post" data-auth="verify">
         <label class="field" for="email">Email address<input id="email" name="email" type="email" maxlength="254" autocomplete="email" required></label>
+        <label class="field" for="password">Password<input id="password" name="password" type="password" maxlength="128" autocomplete="current-password" required></label>
         <button class="button primary auth-submit" type="submit">Continue to Saath</button>
       </form>
       <p id="auth-status" class="auth-status" role="status"></p>
-      <p class="auth-links"><a href="/recover">Request a new link</a></p>
+      <p class="auth-links"><a href="/signup">Request a fresh verification link</a></p>
     </section>
   </main>
 </body>

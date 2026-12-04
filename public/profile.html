@@ -38,6 +38,9 @@
             <label class="field">State or region<input name="region" maxlength="70" placeholder="Rajasthan" required></label>
           </div>
           <label class="field">Country code<input name="country" maxlength="2" minlength="2" pattern="[A-Za-z]{2}" placeholder="IN" required></label>
+          <label class="field">Community bio<textarea name="bio" maxlength="500" placeholder="Tell people about the projects you work on." aria-describedby="bio-note"></textarea></label>
+          <p class="note" id="bio-note">Members can see your bio on events you organize. Leave out personal contact details.</p>
+          <label class="check"><input name="showOnEvents" type="checkbox"> Show my display name, bio and attendance record on events I volunteer for</label>
           <label class="check"><input name="ranked" type="checkbox"> Show my name, location and points on the leaderboard</label>
           <div class="form-actions"><button class="button primary" type="submit">Save profile</button></div>
         </form>
@@ -45,7 +48,9 @@
       <div class="member-sidebar">
         <section class="page-panel" aria-labelledby="security"><h2 id="security">Account</h2>
           <label class="field">Sign-in email<input id="email" type="email" readonly></label>
-          <p class="note">Use this address to request a new sign-in link.</p>
+          <p class="note">Use this address to log in or reset your password.</p>
+          <a class="idea-link" href="/pricing">Plans and organization pilots</a>
+          <a class="button secondary small admin-link" id="admin-link" href="/admin" hidden>Open administration</a>
         </section>
         <aside class="page-panel points-panel" aria-labelledby="impact"><h2 id="impact">Earn points by showing up</h2>
           <p id="points-detail">Organizers confirm who attended after an event.</p><a class="idea-link" href="/leaderboard">See the leaderboard</a>

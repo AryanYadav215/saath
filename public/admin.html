@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Administration · Saath</title>
+  <link rel="stylesheet" href="/style.css"><script type="module" src="/admin.js"></script></head>
+<body>
+  <header class="header"><div class="wrap topbar plans-nav">
+    <a class="brand" href="/" aria-label="Saath home"><span class="brand-mark" aria-hidden="true">✿</span>saath<span class="brand-dot">.</span></a>
+    <a class="button secondary" href="/profile">My profile</a>
+  </div></header>
+  <main class="wrap workspace-page">
+    <div class="page-heading"><h1>Administration</h1><p>Review reports and follow up on organization enquiries.</p></div>
+    <p id="admin-status" role="status">Loading queues…</p>
+    <div class="workspace-grid admin-grid">
+      <section class="page-panel" aria-labelledby="reports-title"><h2 id="reports-title">Idea reports</h2><ul id="reports" class="review-list"></ul></section>
+      <section class="page-panel" aria-labelledby="enquiries-title"><h2 id="enquiries-title">Pilot enquiries</h2><ul id="enquiries" class="review-list"></ul></section>
+    </div>
+  </main>
+</body>
+</html>

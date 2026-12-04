@@ -7,7 +7,7 @@
   <meta name="description" content="Post an idea for your community. Find people who can help make it happen.">
   <title>Saath · The community board</title>
   <link rel="stylesheet" href="/style.css">
-  <script defer src="/app.js"></script>
+  <script type="module" src="/app.js"></script>
 </head>
 <body>
   <header class="header">
@@ -32,11 +32,12 @@
         <div class="hero-actions">
           <button class="button warm" data-post><span aria-hidden="true">＋</span> Post an idea</button>
           <a class="button ghost" href="#ideas" data-view="all">Explore ideas</a>
+          <a class="button ghost" href="/about">How it works</a>
         </div>
       </div>
       <div class="hero-visual">
         <span class="hero-wheel" aria-hidden="true"></span>
-        <a class="art-label" href="#idea-mela"><span class="art-star" aria-hidden="true">✦</span><span><small>SEE A SAMPLE IDEA</small><strong>A day at the mela</strong></span></a>
+        <a class="art-label" href="/ideas/mela"><span class="art-star" aria-hidden="true">✦</span><span><small>SEE A SAMPLE IDEA</small><strong>A day at the mela</strong></span></a>
       </div>
     </section>
 
@@ -49,7 +50,7 @@
       <div id="cards" class="cards" aria-busy="true"><p class="empty">Loading the community board…</p></div>
     </section>
   </main>
-  <footer class="wrap footer"><a class="brand" href="/" aria-label="Saath home"><span class="brand-mark" aria-hidden="true">✿</span>saath<span class="brand-dot">.</span></a><span>A place to do good, together.</span></footer>
+  <footer class="wrap footer"><a class="brand" href="/" aria-label="Saath home"><span class="brand-mark" aria-hidden="true">✿</span>saath<span class="brand-dot">.</span></a><a class="idea-link" href="/about">How Saath works</a><a class="idea-link" href="/pricing">Plans and organization pilots</a></footer>
 
   <dialog id="dialog" aria-labelledby="dialog-title"><div class="dialog-body"><button type="button" class="close" data-close aria-label="Close dialog">×</button><div id="dialog-content"></div></div></dialog>
   <div class="toast" id="toast" role="status" hidden></div>

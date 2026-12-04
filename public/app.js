@@ -1,3 +1,5 @@
+import { eventFields, eventFieldNames } from './event-fields.js';
+
 const categories = ['Children & Families', 'Environment', 'Education', 'Community Care'];
 const styles = [ ['families', '✿'], ['environment', '❋'], ['education', '▤'], ['community', '♡'] ];
 const cards = document.querySelector('#cards');
@@ -54,8 +56,8 @@ function renderBoard() {
     return `<article class="card">
       <div class="card-band" data-category="${style}"><span class="category">${escape(idea.category)}</span><span class="category-symbol" aria-hidden="true">${symbol}</span></div>
       <div class="card-content"><p class="city">${escape(idea.city)}${idea.eventDate ? ` · ${escape(dateLabel(idea.eventDate))}` : ''}${idea.sample ? ' · Sample idea' : ''}</p>
-        <h3><a href="#idea-${escape(idea.id)}">${escape(idea.title)}</a></h3><p class="summary">${escape(idea.description)}</p>
-        <div class="card-bottom"><span class="availability">${state}</span><a class="idea-link" href="#idea-${escape(idea.id)}">View idea</a></div></div></article>`;
+        <h3><a href="/ideas/${escape(idea.id)}">${escape(idea.title)}</a></h3><p class="summary">${escape(idea.description)}</p>
+        <div class="card-bottom"><span class="availability">${state}</span><a class="idea-link" href="/ideas/${escape(idea.id)}">View event</a></div></div></article>`;
   }).join('') || `<p class="empty">${view === 'mine' && !category && !search ? (savedOnly ? 'Save an idea from Explore to find it here.' : 'Your posted, joined, and saved ideas will appear here.') : 'No ideas match your search.'}</p>`;
 }
 
@@ -86,12 +88,13 @@ function showIdea(idea) {
   show(`<p class="city">${escape(idea.category)} · ${escape(idea.city)}${idea.completed ? ' · Completed' : ''}</p>
     <h2 class="dialog-title" id="dialog-title">${escape(idea.title)}</h2>
     <p class="dialog-intro">${escape(idea.description)}</p><p class="note">${idea.sample ? 'Sample idea. You can try a role here to see how volunteering works.' : `Organized by ${escape(idea.organizer)}`}${idea.eventDate ? ` · ${escape(dateLabel(idea.eventDate))}` : ''}</p>
+    <p><a class="idea-link" href="/ideas/${escape(idea.id)}">See the full event page</a></p>
     <p class="label">${idea.completed ? 'Volunteer roles' : 'Ways to help'}</p>
     ${idea.own && idea.completed ? '<p class="note">Confirm only the volunteers you saw at the event. Each person earns points once per event.</p>' : ''}
     ${idea.attended ? '<p class="note">Your organizer confirmed your attendance. Your points appear on your profile.</p>' : ''}
     <div class="role-list">${roles}</div>
     <p class="error" role="alert" id="dialog-error" hidden></p>
-    ${!idea.sample ? `<div class="form-actions"><button class="button secondary" type="button" data-save>${idea.saved ? 'Remove from saved' : 'Save idea'}</button>${idea.own && !idea.completed ? '<button class="button primary" data-complete>Mark idea complete</button>' : ''}</div>` : ''}`);
+    ${!idea.sample ? `<div class="idea-actions"><button class="button secondary" type="button" data-save>${idea.saved ? 'Remove from saved' : 'Save idea'}</button>${idea.own ? (!idea.completed ? '<button class="button primary" data-complete>Mark idea complete</button>' : '') : '<button class="button text-button" type="button" data-report>Report idea</button>'}</div>` : ''}`);
   content.onclick = async event => {
     const control = event.target.closest('button');
     if (!control) return;
@@ -108,12 +111,25 @@ function showIdea(idea) {
       return showOffer(idea, idea.roles.find(role => role.id === roleId));
     }
     if (control.dataset.leave) return mutate(control, `/api/roles/${roleId}/offer`, 'DELETE', undefined, idea.id, 'Volunteer offer withdrawn.');
+    if (control.hasAttribute('data-report')) return showReport(idea);
     if (control.hasAttribute('data-save')) return mutate(control, `/api/ideas/${idea.id}/save`, idea.saved ? 'DELETE' : 'POST', idea.saved ? undefined : {}, idea.id, idea.saved ? 'Idea removed from saved.' : 'Idea saved to your activity.');
     if (control.dataset.attendance) {
       const confirmed = control.dataset.confirmed === 'true';
       return mutate(control, `/api/ideas/${idea.id}/attendance/${control.dataset.attendance}`, confirmed ? 'DELETE' : 'POST', confirmed ? undefined : {}, idea.id, confirmed ? 'Attendance cleared.' : 'Attendance confirmed.');
     }
     if (control.hasAttribute('data-complete')) showCompletion(idea);
+  };
+}
+
+function showReport(idea) {
+  show(`<h2 class="dialog-title" id="dialog-title">Report an idea</h2><p class="dialog-intro">Send ${escape(idea.title)} for private review by Saath’s moderation team.</p>
+    <form id="report-form"><label class="field">Reason<select name="reason" required><option value="">Choose a reason</option><option>Spam</option><option>Unsafe activity</option><option>Misleading information</option><option>Other</option></select></label>
+    <label class="field">Details (optional)<textarea name="details" maxlength="500"></textarea></label>
+    <p class="error" role="alert" id="dialog-error" hidden></p><div class="form-actions"><button type="button" class="button secondary" data-back>Go back</button><button type="submit" class="button primary">Send report</button></div></form>`);
+  content.onclick = event => { if (event.target.closest('[data-back]')) showIdea(idea); };
+  document.querySelector('#report-form').onsubmit = event => {
+    event.preventDefault();
+    mutate(event.submitter, `/api/ideas/${idea.id}/report`, 'POST', Object.fromEntries(new FormData(event.currentTarget)), idea.id, 'Report sent for review.');
   };
 }
 
@@ -148,9 +164,9 @@ function showPost() {
     <label class="field">Idea title<input name="title" placeholder="A day at the mela" maxlength="80" required></label>
     <div class="two"><label class="field">City or neighbourhood<input name="city" maxlength="70" required></label>
     <label class="field">Category<select name="category" required><option value="">Select a category</option>${categories.map(name => `<option>${escape(name)}</option>`).join('')}</select></label></div>
-    <div class="two"><label class="field">Organizer name<input name="organizer" maxlength="60" required></label>
-    <label class="field">Event date (optional)<input name="eventDate" type="date"></label></div>
+    <label class="field">Organizer or group name<input name="organizer" maxlength="60" required></label>
     <label class="field">What are you planning?<textarea name="description" maxlength="1500" required></textarea></label>
+    <details class="event-fields"><summary>Schedule, venue and visitor information (optional)</summary>${eventFields}</details>
     <fieldset class="fieldset"><legend>Volunteer roles</legend><div id="post-roles"></div><button class="button secondary small" data-add-role type="button">Add another role</button></fieldset>
     <p class="error" id="dialog-error" role="alert" hidden></p><div class="form-actions"><button class="button primary" type="submit">Post idea</button></div></form>`);
   const rows = document.querySelector('#post-roles');
@@ -183,7 +199,7 @@ function showPost() {
   postForm.onsubmit = event => {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
-    const body = Object.fromEntries(['title', 'city', 'category', 'organizer', 'description', 'eventDate'].map(key => [key, form.get(key)]));
+    const body = Object.fromEntries(['title', 'city', 'category', 'organizer', 'description', ...eventFieldNames].map(key => [key, form.get(key)]));
     body.roles = form.getAll('role').map((title, index) => ({ title, capacity: Number(form.getAll('capacity')[index]) }));
     mutate(event.submitter, '/api/ideas', 'POST', body, null, 'Your idea is on the board.');
   };

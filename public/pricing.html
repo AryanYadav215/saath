@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Plans and organization pilots · Saath</title>
+  <meta name="description" content="Organize local volunteering with Saath. Get started as a neighbour or request a pilot for your organization.">
+  <link rel="stylesheet" href="/style.css"><script type="module" src="/pricing.js"></script></head>
+<body>
+  <header class="header"><div class="wrap topbar plans-nav">
+    <a class="brand" href="/" aria-label="Saath home"><span class="brand-mark" aria-hidden="true">✿</span>saath<span class="brand-dot">.</span></a>
+    <a class="button secondary" href="/login">Log in</a>
+  </div></header>
+  <main class="wrap workspace-page">
+    <section class="plans-hero" aria-labelledby="plans-title">
+      <div><p class="eyebrow">SAATH FOR COMMUNITIES</p><h1 id="plans-title">Give people a way to show up.</h1><p>Coordinate volunteers for neighbourhood projects or run a pilot for your school, nonprofit, or workplace.</p></div>
+      <img src="/mela.jpg" alt="Illustration of a neighbourhood mela at dusk" width="1050" height="700">
+    </section>
+    <div class="plans-grid" aria-label="Saath plans">
+      <section class="page-panel plan-card" aria-labelledby="community-plan"><h2 id="community-plan">Community</h2>
+        <p class="plan-price">Free <small>for individuals</small></p>
+        <p>Start a project or lend a hand to a neighbour’s idea.</p>
+        <ul><li>Post ideas and fill specific volunteer roles</li><li>Save events and track your participation</li><li>Earn points for confirmed attendance</li></ul>
+        <a class="button secondary" href="/signup">Create a free account</a>
+      </section>
+      <section class="page-panel plan-card plan-pilot" aria-labelledby="pilot-plan"><h2 id="pilot-plan">Organization pilot</h2>
+        <p class="plan-price">By enquiry</p>
+        <p>Tell us how your organization plans to use Saath. We’ll use your enquiry to discuss the scope and pricing.</p>
+        <ul><li>Outline your project and volunteer needs</li><li>Discuss rollout for your organization</li><li>Work through event and attendance requirements</li></ul>
+        <a class="button primary" href="#pilot">Request a pilot</a>
+      </section>
+    </div>
+    <section class="page-panel pilot-form-panel" id="pilot" aria-labelledby="pilot-heading"><h2 id="pilot-heading">Tell us about your organization</h2>
+      <p id="pilot-status" role="status">Checking your account…</p>
+      <div id="pilot-guest" hidden><p>Log in to send an enquiry using your account email.</p><a class="button primary" href="/login">Log in</a> <a class="button secondary" href="/signup">Create an account</a></div>
+      <form id="pilot-form" method="post" hidden>
+        <label class="field">Account email<input type="email" id="pilot-email" readonly></label>
+        <label class="field">Organization name<input name="organization" maxlength="100" autocomplete="organization" required></label>
+        <label class="field">What would you like to run?<textarea name="description" maxlength="1200" placeholder="Tell us where you work, what you’re planning and how many volunteers you expect." required></textarea></label>
+        <button class="button primary" type="submit">Send enquiry</button>
+      </form>
+    </section>
+  </main>
+</body>
+</html>

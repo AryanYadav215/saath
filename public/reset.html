@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Choose a new password · Saath</title>
+  <link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/auth.css"><script type="module" src="/auth-ui.js"></script></head>
+<body class="auth-page">
+  <header class="auth-header"><a class="brand" href="/login" aria-label="Saath"><span class="brand-mark" aria-hidden="true">✿</span>saath<span class="brand-dot">.</span></a><a class="button secondary small" href="/login">Log in</a></header>
+  <main class="auth-main auth-main-single"><section class="auth-card" aria-labelledby="auth-title">
+    <h1 id="auth-title">Choose a new password</h1><p>Enter your account email and choose a password with at least 12 characters.</p>
+    <form method="post" data-auth="reset">
+      <label class="field">Email address<input name="email" type="email" autocomplete="email" maxlength="254" required></label>
+      <label class="field">New password<input name="password" type="password" minlength="12" maxlength="128" autocomplete="new-password" required></label>
+      <label class="field">Confirm password<input name="confirm" type="password" minlength="12" maxlength="128" autocomplete="new-password" required></label>
+      <button class="button primary auth-submit">Save password</button>
+    </form>
+    <p id="auth-status" class="auth-status" role="status"></p><p class="auth-links"><a href="/recover">Request another reset link</a></p>
+  </section></main>
+</body>
+</html>

@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Event details · Saath</title>
+  <link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/events.css"><script type="module" src="/event.js"></script>
+</head>
+<body>
+  <header class="header"><div class="wrap topbar">
+    <a class="brand" href="/" aria-label="Saath home"><span class="brand-mark" aria-hidden="true">✿</span>saath<span class="brand-dot">.</span></a>
+    <nav aria-label="Main navigation"><a class="nav-link" href="/">Explore</a><a class="nav-link" href="/activity">Activity</a><a class="nav-link" href="/leaderboard">Leaderboard</a><a class="nav-link" href="/profile">Profile</a></nav>
+    <a class="button primary small" href="/#post">Post an idea</a>
+  </div></header>
+  <main class="wrap workspace-page">
+    <a class="idea-link" href="/">Back to Explore</a>
+    <p id="event-status" class="event-status" role="status">Loading event…</p>
+    <div id="event-content" hidden>
+      <section class="event-hero" aria-labelledby="event-title">
+        <p class="eyebrow" id="event-label"></p><h1 id="event-title"></h1><p id="event-description"></p>
+        <div class="event-actions" id="event-actions">
+          <a class="button warm" href="#roles">See ways to help</a>
+          <button class="button ghost" type="button" id="share">Copy event link</button>
+          <button class="button ghost" type="button" id="bookmark" hidden>Save idea</button>
+        </div>
+      </section>
+      <div class="event-grid">
+        <div class="event-stack">
+          <section class="page-panel" aria-labelledby="details-title">
+            <div class="section-line"><h2 id="details-title">Event details</h2><button class="button secondary small" type="button" id="edit-event" hidden>Edit details</button></div>
+            <dl id="facts" class="event-facts"></dl>
+            <div id="logistics" class="event-logistics"></div>
+          </section>
+          <section class="page-panel" id="roles" aria-labelledby="roles-title"><h2 id="roles-title">Ways to help</h2><ul class="event-list" id="role-list"></ul></section>
+        </div>
+        <aside class="event-stack">
+          <section class="page-panel" aria-labelledby="organizer-title"><h2 id="organizer-title">Meet the organizer</h2><div id="host"></div><a class="idea-link" id="manage" hidden>Manage event and attendance</a></section>
+          <section class="page-panel" aria-labelledby="volunteers-title"><h2 id="volunteers-title">Volunteer team</h2><p class="note">Profiles appear here when volunteers choose to share them.</p><ul class="event-list" id="volunteer-list"></ul></section>
+          <section class="page-panel event-help" aria-labelledby="trust-title"><h2 id="trust-title">How trust works</h2><p>Organizer and volunteer bios are provided by members. Saath records attendance when an organizer confirms it.</p><a class="idea-link" href="/about#trust">Learn about privacy and attendance</a><button class="button text-button" id="report" type="button" hidden>Report this idea</button></section>
+        </aside>
+      </div>
+    </div>
+  </main>
+  <dialog id="event-dialog" aria-labelledby="action-title"><div class="dialog-body">
+    <button id="close-event-dialog" type="button" class="close" aria-label="Close dialog">×</button>
+    <h2 class="dialog-title" id="action-title"></h2><p id="action-help" class="dialog-intro"></p>
+    <form id="event-form" method="post"><div id="action-fields"></div><p id="action-error" class="error" role="alert" hidden></p>
+      <div class="form-actions"><button id="action-submit" class="button primary" type="submit"></button></div>
+    </form>
+  </div></dialog>
+</body>
+</html>

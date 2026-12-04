@@ -13,9 +13,11 @@ function renderIdentity(profile) {
 
 async function load() {
   const profile = await request('/api/profile');
-  for (const field of ['name', 'city', 'region', 'country']) form.elements[field].value = profile[field] ?? '';
+  for (const field of ['name', 'city', 'region', 'country', 'bio']) form.elements[field].value = profile[field] ?? '';
   form.elements.ranked.checked = Boolean(profile.ranked);
+  form.elements.showOnEvents.checked = Boolean(profile.showOnEvents);
   document.querySelector('#email').value = profile.email;
+  document.querySelector('#admin-link').hidden = !profile.admin;
   renderIdentity(profile);
   document.querySelector('#event-count').textContent = profile.events;
   document.querySelector('#project-count').textContent = profile.projects;
@@ -29,7 +31,7 @@ load().then(() => { status.textContent = ''; }).catch(error => { status.textCont
 form.addEventListener('submit', async event => {
   event.preventDefault();
   const formData = new FormData(form);
-  const values = { ...Object.fromEntries(formData), ranked: formData.has('ranked') };
+  const values = { ...Object.fromEntries(formData), ranked: formData.has('ranked'), showOnEvents: formData.has('showOnEvents') };
   event.submitter.disabled = true;
   status.textContent = 'Saving profile…';
   try {

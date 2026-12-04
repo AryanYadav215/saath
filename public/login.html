@@ -7,14 +7,15 @@
   <main class="auth-main">
     <section class="auth-card" aria-labelledby="auth-title">
       <h1 id="auth-title">Log in to Saath</h1>
-      <p>Pick up where you left off. We’ll email you a secure sign-in link.</p>
+      <p>Pick up where you left off with your email and password.</p>
       <form method="post" data-auth="login">
         <label class="field" for="email">Email address<input id="email" name="email" type="email" placeholder="you@example.com" maxlength="254" autocomplete="email" required></label>
-        <button class="button primary auth-submit" type="submit">Email me a sign-in link</button>
+        <label class="field" for="password">Password<input id="password" name="password" type="password" maxlength="128" autocomplete="current-password" required></label>
+        <button class="button primary auth-submit" type="submit">Log in</button>
       </form>
       <p id="auth-status" class="auth-status" role="status"></p>
       <button class="button secondary" type="button" data-edit-email hidden>Use a different email</button>
-      <p class="auth-links"><a href="/recover">Trouble signing in?</a><a href="/signup">Join Saath</a></p>
+      <p class="auth-links"><a href="/recover">Forgot your password?</a><a href="/about">How Saath works</a></p>
     </section>
     <aside class="auth-art"><div><h2>Good things happen together.</h2><p>Find a local idea, sign up for a role, and show up for your neighbourhood.</p></div></aside>
   </main>

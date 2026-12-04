@@ -3,6 +3,10 @@ const examples = [
   {
     id: 'mela', title: 'A day at the mela', category: categories[0], city: 'Jaipur, Rajasthan', organizer: 'Saath demo',
     description: 'Give children from a local care home a joyful day of rides, games and chaat. The care home would lead the outing, with its staff accompanying the group. Volunteers can help the organizer with transport, tickets and activity kits.',
+    venue: 'Local mela · meeting point to be confirmed',
+    agenda: 'Meet the care home team at the agreed meeting point. Help set up activity kits and coordinate tickets with staff. Finish with a group check-out led by the care home.',
+    preparation: 'Bring water and comfortable shoes. Agree your role with the organizer beforehand. The care home staff accompany the children throughout the outing.',
+    accessibility: 'The organizer would confirm step-free access and quiet rest areas with the fair before announcing the route.',
     roles: [['Transport coordination', 2], ['Fair tickets and logistics', 3], ['Activity kits', 4]],
   },
   {
@@ -21,14 +25,14 @@ const json = (data, status = 200) => Response.json(data, { status, headers: { 'C
 const fail = (error, status = 400) => json({ error }, status);
 const clean = (value, max) => typeof value === 'string' && value.trim().length <= max ? value.trim() : '';
 const pointsPerEvent = 10;
-const publicPages = new Set(['/login', '/signup', '/verify', '/recover']);
+const publicPages = new Set(['/login', '/signup', '/verify', '/recover', '/reset', '/pricing', '/about']);
 async function attendanceRef(role, user) {
   const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`${role}:${user}`));
   return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('');
 }
 
 async function profile(db, user) {
-  return db.prepare(`SELECT display_name AS name, city, region, country, ranked,
+  return db.prepare(`SELECT display_name AS name, city, region, country, ranked, bio, show_on_events AS showOnEvents,
     (SELECT COUNT(*) FROM attendance WHERE user_id = ?) AS events,
     (SELECT COUNT(*) FROM ideas WHERE owner_id = ?) AS projects,
     (SELECT COUNT(*) FROM saved_ideas WHERE user_id = ?) AS saved
@@ -40,10 +44,13 @@ async function saveProfile(db, user, body) {
   const city = clean(body.city, 70);
   const region = clean(body.region, 70);
   const country = clean(body.country, 2).toUpperCase();
+  const bio = clean(body.bio, 500);
   if (!name || !city || !region || !/^[A-Z]{2}$/.test(country)) return fail('Enter a display name, area, state and two-letter country code.');
-  await db.prepare(`INSERT INTO profiles (user_id, display_name, city, region, country, ranked) VALUES (?, ?, ?, ?, ?, ?)
+  if (body.bio != null && (typeof body.bio !== 'string' || body.bio.trim().length > 500)) return fail('Keep your bio to 500 characters.');
+  await db.prepare(`INSERT INTO profiles (user_id, display_name, city, region, country, ranked, bio, show_on_events) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
     ON CONFLICT (user_id) DO UPDATE SET display_name = excluded.display_name, city = excluded.city,
-      region = excluded.region, country = excluded.country, ranked = excluded.ranked`).bind(user, name, city, region, country, Number(body.ranked === true)).run();
+      region = excluded.region, country = excluded.country, ranked = excluded.ranked,
+      bio = excluded.bio, show_on_events = excluded.show_on_events`).bind(user, name, city, region, country, Number(body.ranked === true), bio, Number(body.showOnEvents === true)).run();
   return json({ ok: true });
 }
 
@@ -73,7 +80,7 @@ async function allowAction(db, user, action, maximum) {
 
 async function checkAttendance(db, organizer, idea, role, reference, attended) {
   const { results } = await db.prepare(`SELECT o.user_id FROM offers o JOIN roles r ON r.id = o.role_id
-    JOIN ideas i ON i.id = r.idea_id WHERE r.id = ? AND i.id = ? AND i.owner_id = ? AND i.completed = 1`)
+    JOIN ideas i ON i.id = r.idea_id WHERE r.id = ? AND i.id = ? AND i.owner_id = ? AND i.completed = 1 AND i.hidden = 0`)
     .bind(role, idea, organizer).all();
   const references = await Promise.all(results.map(offer => attendanceRef(role, offer.user_id)));
   const candidate = results[references.indexOf(reference)];
@@ -113,16 +120,17 @@ async function list(db, user) {
   const [ideas, roles, contacts] = await db.batch([
     db.prepare(`SELECT ideas.*, EXISTS (SELECT 1 FROM attendance WHERE idea_id = ideas.id AND user_id = ?) AS attended,
       EXISTS (SELECT 1 FROM saved_ideas WHERE idea_id = ideas.id AND user_id = ?) AS saved
-      FROM ideas ORDER BY created_at DESC, id DESC`).bind(user, user),
+      FROM ideas WHERE hidden = 0 ORDER BY created_at DESC, id DESC`).bind(user, user),
     db.prepare(`SELECT roles.*, COUNT(offers.user_id) AS filled,
       MAX(CASE WHEN offers.user_id = ? THEN 1 ELSE 0 END) AS joined
       FROM roles LEFT JOIN offers ON offers.role_id = roles.id
+      WHERE EXISTS (SELECT 1 FROM ideas WHERE ideas.id = roles.idea_id AND hidden = 0)
       GROUP BY roles.id ORDER BY roles.position`).bind(user),
     db.prepare(`SELECT offers.user_id, offers.role_id, offers.display_name, offers.contact,
       attendance.user_id IS NOT NULL AS attended FROM offers
       JOIN roles ON roles.id = offers.role_id JOIN ideas ON ideas.id = roles.idea_id
       LEFT JOIN attendance ON attendance.idea_id = ideas.id AND attendance.user_id = offers.user_id
-      WHERE ideas.owner_id = ?`).bind(user),
+      WHERE ideas.owner_id = ? AND ideas.hidden = 0`).bind(user),
   ]);
   const rolesByIdea = new Map();
   const contactsByRole = new Map();
@@ -145,15 +153,16 @@ async function create(db, user, body) {
   const city = clean(body.city, 70);
   const organizer = clean(body.organizer, 60);
   const description = clean(body.description, 1500);
-  const date = clean(body.eventDate, 10);
+  const details = eventDetails(body);
   const category = clean(body.category, 40);
   const roles = Array.isArray(body.roles) && body.roles.length <= 6 ? body.roles : [];
   if (!title || !city || !organizer || !description || !categories.includes(category) || !roles.length) return fail('Fill in the idea details and add at least one volunteer role.');
-  if (body.eventDate && (!/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(Date.parse(date)) || new Date(date).toISOString().slice(0,10) !== date)) return fail('Enter a valid event date.');
+  if (details instanceof Response) return details;
   if (roles.some(role => !role || !clean(role.title, 70) || !Number.isInteger(role.capacity) || role.capacity < 1 || role.capacity > 50)) return fail('Give each role a name and between 1 and 50 spots.');
   const id = crypto.randomUUID();
   await db.batch([
-    db.prepare('INSERT INTO ideas (id, title, category, city, description, organizer, owner_id, event_date) VALUES (?, ?, ?, ?, ?, ?, ?, ?)').bind(id, title, category, city, description, organizer, user, date || null),
+    db.prepare(`INSERT INTO ideas (id, title, category, city, description, organizer, owner_id, event_date, venue, starts_at, agenda, preparation, accessibility)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).bind(id, title, category, city, description, organizer, user, ...Object.values(details)),
     ...roles.map((role, position) => db.prepare('INSERT INTO roles (id, idea_id, title, capacity, position) VALUES (?, ?, ?, ?, ?)').bind(crypto.randomUUID(), id, role.title.trim(), role.capacity, position)),
   ]);
   return json({ id }, 201);
@@ -170,7 +179,7 @@ async function offer(db, user, role, method, body) {
   if (!name || !contact) return fail('Enter your name and a way for the organizer to reach you.');
   const result = await db.prepare(`INSERT OR IGNORE INTO offers (role_id, user_id, display_name, contact)
     SELECT roles.id, ?, ?, ? FROM roles JOIN ideas ON ideas.id = roles.idea_id
-    WHERE roles.id = ? AND ideas.completed = 0 AND ideas.owner_id != ?
+    WHERE roles.id = ? AND ideas.completed = 0 AND ideas.hidden = 0 AND ideas.owner_id != ?
     AND (SELECT COUNT(*) FROM offers WHERE offers.role_id = roles.id) < roles.capacity`).bind(user, name, contact, role, user).run();
   if (result.meta.changes || await db.prepare('SELECT 1 FROM offers WHERE role_id = ? AND user_id = ?').bind(role, user).first()) return json({ ok: true });
   return fail('This role is already full or closed.', 409);
@@ -190,10 +199,17 @@ async function api(request, env, pathname) {
   const signedIn = await sessionAccount(request, env);
   if (!signedIn) return fail('Sign in to continue.', 401);
   const user = signedIn.id;
+  const event = pathname.match(eventApiPath);
+  if (event && method === 'GET') return getEvent(db, user, event[1]);
   if (method === 'GET' && pathname === '/api/ideas') return json({ signedIn: true, ideas: [...await list(db, user), ...examples] });
   if (method === 'GET' && pathname === '/api/profile') {
     const record = await profile(db, user);
-    return json({ ...record, name: record.name || signedIn.name, email: signedIn.email, pointsPerEvent });
+    return json({ ...record, name: record.name || signedIn.name, email: signedIn.email, admin: isAdmin(env, signedIn), pointsPerEvent });
+  }
+  if (method === 'GET' && pathname === '/api/admin') return isAdmin(env, signedIn) ? moderationQueue(db) : fail('Administrator access is required.', 403);
+  if (method === 'GET' && pathname === '/api/pilot') {
+    const enquiry = await db.prepare('SELECT organization, description FROM pilot_enquiries WHERE account_id = ?').bind(user).first();
+    return json({ email: signedIn.email, enquiry: enquiry ?? null });
   }
   if (method === 'GET' && pathname === '/api/leaderboard') return leaderboard(db, user, new URL(request.url).searchParams.get('scope') || 'city');
   let body = {};
@@ -205,6 +221,16 @@ async function api(request, env, pathname) {
     if (!await allowAction(db, user, 'profile', 20)) return fail('Too many updates. Please try again later.', 429);
     return saveProfile(db, user, body);
   }
+  const detailEdit = pathname.match(/^\/api\/ideas\/([a-f0-9-]{36})\/details$/);
+  if (detailEdit && method === 'POST') {
+    if (!await allowAction(db, user, 'edit-event', 20)) return fail('You’ve reached the hourly editing limit.', 429);
+    return updateDetails(db, user, detailEdit[1], body);
+  }
+  if (method === 'POST' && pathname === '/api/pilot') return pilotEnquiry(db, signedIn, body);
+  const report = pathname.match(/^\/api\/ideas\/([\da-f-]{36})\/report$/);
+  if (method === 'POST' && report) return saveReport(db, user, report[1], body);
+  const review = pathname.match(/^\/api\/admin\/reports\/([\da-f-]{36})$/);
+  if (method === 'POST' && review) return isAdmin(env, signedIn) ? moderate(db, review[1], body.action) : fail('Administrator access is required.', 403);
   if (method === 'POST' && pathname === '/api/ideas') {
     if (!await allowAction(db, user, 'post', 3)) return fail('You have reached the hourly posting limit.', 429);
     return create(db, user, body);
@@ -213,7 +239,7 @@ async function api(request, env, pathname) {
   if (saved && ['POST', 'DELETE'].includes(method)) {
     if (!await allowAction(db, user, 'save', 60)) return fail('Too many changes to saved ideas. Please try again later.', 429);
     if (method === 'POST') {
-      await db.prepare('INSERT OR IGNORE INTO saved_ideas (user_id, idea_id) SELECT ?, id FROM ideas WHERE id = ?').bind(user, saved[1]).run();
+      await db.prepare('INSERT OR IGNORE INTO saved_ideas (user_id, idea_id) SELECT ?, id FROM ideas WHERE id = ? AND hidden = 0').bind(user, saved[1]).run();
     } else {
       await db.prepare('DELETE FROM saved_ideas WHERE user_id = ? AND idea_id = ?').bind(user, saved[1]).run();
     }
@@ -226,7 +252,7 @@ async function api(request, env, pathname) {
   }
   const completion = pathname.match(/^\/api\/ideas\/([\da-f-]{36})\/complete$/);
   if (request.method === 'POST' && completion) {
-    const result = await env.DB.prepare('UPDATE ideas SET completed = 1 WHERE id = ? AND owner_id = ?').bind(completion[1], user).run();
+    const result = await env.DB.prepare('UPDATE ideas SET completed = 1 WHERE id = ? AND owner_id = ? AND hidden = 0').bind(completion[1], user).run();
     return result.meta.changes ? json({ ok: true }) : fail('You can only close your own idea.', 403);
   }
   const role = pathname.match(/^\/api\/roles\/([\da-f-]{36})\/offer$/);
@@ -240,6 +266,10 @@ async function api(request, env, pathname) {
 export default {
   async fetch(request, env) {
     const { pathname } = new URL(request.url);
+    if (pathname === '/healthz' && request.method === 'GET') {
+      try { await env.DB.prepare('SELECT 1 FROM accounts LIMIT 1').first(); return json({ status: 'ok' }); }
+      catch { return json({ status: 'unavailable' }, 503); }
+    }
     if (pathname.startsWith('/api/')) {
       try { return await api(request, env, pathname); }
       catch (error) {
@@ -247,13 +277,16 @@ export default {
         return fail('The community board could not be updated. Please try again.', 500);
       }
     }
-    const asset = Object.hasOwn(assets, pathname) ? assets[pathname] : null;
+    const eventPage = eventPagePath.test(pathname);
+    const asset = eventPage ? assets['/ideas/:id'] : Object.hasOwn(assets, pathname) ? assets[pathname] : null;
     if (!asset) return new Response('Page not found', { status: 404 });
     if (request.method !== 'GET' && request.method !== 'HEAD') return new Response(null, { status: 405, headers: { Allow: 'GET, HEAD' } });
     const isPage = asset[0].startsWith('text/html');
     if (isPage && !publicPages.has(pathname)) {
       try {
-        if (!await sessionAccount(request, env)) return new Response(null, { status: 302, headers: { Location: '/login', 'Cache-Control': 'no-store' } });
+        const account = await sessionAccount(request, env);
+        if (!account) return new Response(null, { status: 302, headers: { Location: eventPage ? `/login?next=${encodeURIComponent(pathname)}` : '/login', 'Cache-Control': 'no-store' } });
+        if (pathname === '/admin' && !isAdmin(env, account)) return new Response('Administrator access is required.', { status: 403, headers: { 'Cache-Control': 'no-store' } });
       } catch (error) {
         console.error(error.message);
         return new Response('The sign-in service is temporarily unavailable.', { status: 503 });

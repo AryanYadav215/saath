@@ -6,13 +6,14 @@
   <header class="auth-header"><a class="brand" href="/login" aria-label="Saath"><span class="brand-mark" aria-hidden="true">✿</span>saath<span class="brand-dot">.</span></a><a class="button secondary small" href="/login">Log in</a></header>
   <main class="auth-main auth-main-single">
     <section class="auth-card" aria-labelledby="auth-title">
-      <h1 id="auth-title">Get a fresh link</h1>
-      <p>Enter your account email and we’ll send a new sign-in link. Each link is valid for 15 minutes.</p>
-      <form method="post" data-auth="login">
+      <h1 id="auth-title">Reset your password</h1>
+      <p>Enter your account email to request a password reset.</p>
+      <form method="post" data-auth="recover">
         <label class="field" for="email">Email address<input id="email" name="email" type="email" maxlength="254" autocomplete="email" required></label>
-        <button class="button primary auth-submit" type="submit">Send a new link</button>
+        <button class="button primary auth-submit" type="submit">Request password reset</button>
       </form>
       <p id="auth-status" class="auth-status" role="status"></p>
+      <a class="button primary" id="local-reset-link" hidden>Open local reset link</a>
       <button class="button secondary" type="button" data-edit-email hidden>Use a different email</button>
       <p class="auth-links"><a href="/signup">Finish creating a new account</a></p>
     </section>

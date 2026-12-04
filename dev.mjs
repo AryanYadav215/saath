@@ -42,14 +42,11 @@ const db = {
   prepare(sql) {
     const statement = sqlite.prepare(sql);
     const readsRows = sql.trimStart().startsWith('SELECT');
-    const bind = (...params) => ({
-      execute: () => {
-        if (readsRows) return { results: statement.all(...params) };
-        return { meta: statement.run(...params) };
-      },
-      run: () => ({ meta: statement.run(...params) }),
-      first: () => statement.get(...params),
-    });
+    const bind = (...params) => {
+      const all = () => ({ results: statement.all(...params) });
+      const run = () => ({ meta: statement.run(...params) });
+      return { all, run, first: () => statement.get(...params), execute: readsRows ? all : run };
+    };
     return { ...bind(), bind };
   },
   batch: statements => transaction(() => statements.map(statement => statement.execute())),
@@ -71,9 +68,9 @@ const server = createServer(async (incoming, outgoing) => {
     const request = new Request(`http://${incoming.headers.host}${incoming.url}`, init);
     const response = await worker.fetch(request, {
       DB: db,
+      SAATH_ADMIN_EMAILS: process.env.SAATH_ADMIN_EMAILS,
       localAuth: {
         account: user ? { id: user, email: `${user}@example.test`, name: user } : null,
-        sendLink: async (_email, url) => console.log(`\n[Saath local email] ${url}\n`),
       },
     });
     outgoing.writeHead(response.status, Object.fromEntries(response.headers));
