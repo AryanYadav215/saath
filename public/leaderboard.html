@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Leaderboard · Saath</title>
+  <link rel="stylesheet" href="/style.css">
+  <script type="module" src="/leaderboard.js"></script>
+</head>
+<body>
+  <header class="header"><div class="wrap topbar">
+    <a class="brand" href="/" aria-label="Saath home"><span class="brand-mark" aria-hidden="true">✿</span>saath<span class="brand-dot">.</span></a>
+    <nav aria-label="Main navigation">
+      <a class="nav-link" href="/">Explore</a><a class="nav-link" href="/activity">Activity</a>
+      <a class="nav-link selected" href="/leaderboard" aria-current="page">Leaderboard</a><a class="nav-link" href="/profile">Profile</a>
+    </nav>
+    <a class="button primary small" href="/#post">Post an idea</a>
+  </div></header>
+  <main class="wrap workspace-page">
+    <div class="page-heading"><h1>Community leaderboard</h1><p>Meet volunteers who showed up for projects in your community.</p></div>
+    <section class="page-panel" aria-labelledby="ranking-heading">
+      <div class="ranking-heading"><h2 id="ranking-heading">Rankings</h2>
+        <div class="filters" aria-label="Leaderboard location">
+          <button type="button" class="filter" data-scope="city" aria-pressed="true">My area</button>
+          <button type="button" class="filter" data-scope="region" aria-pressed="false">My state</button>
+          <button type="button" class="filter" data-scope="country" aria-pressed="false">My country</button>
+        </div>
+      </div>
+      <p id="rank-status" role="status">Loading rankings…</p>
+      <a id="setup" class="button secondary" href="/profile" hidden>Set up my profile</a>
+      <ol class="rank-list" id="rank-list" hidden></ol>
+    </section>
+  </main>
+</body>
+</html>
