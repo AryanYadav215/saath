@@ -5,10 +5,16 @@ const dialog = document.querySelector('#dialog');
 const content = document.querySelector('#dialog-content');
 const filters = document.querySelector('#filters');
 const query = document.querySelector('#query');
-const signIn = '/signin-with-chatgpt?return_to=';
 let data = null;
 let category = '';
 const view = location.pathname === '/activity' ? 'mine' : 'all';
+let savedOnly = view === 'mine' && new URLSearchParams(location.search).get('filter') === 'saved';
+const dateLabel = value => new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeZone: 'UTC' }).format(new Date(value));
+const starters = [
+  { title: 'A neighbourhood book swap', category: 'Education', description: 'Collect gently used books and set up a free swap for neighbours.', role: 'Sort and set up books' },
+  { title: 'A park cleanup morning', category: 'Environment', description: 'Bring neighbours together to pick up litter and tidy a shared park.', role: 'Cleanup crew' },
+  { title: 'A digital help desk for seniors', category: 'Community Care', description: 'Organize a friendly drop-in session for basic phone and computer tasks.', role: 'Help at the drop-in desk' },
+];
 let toastTimer;
 const sampleOffers = new Set();
 const escape = value => String(value ?? '').replace(/[&<>"']/g, char => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' })[char]);
@@ -18,6 +24,7 @@ async function request(path, method = 'GET', body) {
     method,
     ...(body === undefined ? {} : { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }),
   });
+  if (result.status === 401) { location.assign('/login'); throw new Error('Please log in again.'); }
   const payload = await result.json();
   if (!result.ok) throw new Error(payload.error || 'Something went wrong. Please try again.');
   return payload;
@@ -33,11 +40,12 @@ function announce(message) {
 
 function renderBoard() {
   document.querySelector('#board-title').textContent = view === 'all' ? 'Community ideas' : 'My activity';
-  document.querySelector('#board-description').textContent = view === 'all' ? 'Find something you’d like to help make happen.' : 'Ideas you’ve posted and roles you’ve offered to help with.';
+  document.querySelector('#board-description').textContent = view === 'all' ? 'Find something you’d like to help make happen.' : 'Keep track of the ideas you’ve posted, joined, or saved.';
+  document.querySelectorAll('[data-saved-filter]').forEach(button => button.setAttribute('aria-pressed', String((button.dataset.savedFilter === 'saved') === savedOnly)));
   filters.innerHTML = ['', ...categories].map(name => `<button class="filter" type="button" data-filter="${escape(name)}" aria-pressed="${category === name}">${escape(name || 'All ideas')}</button>`).join('');
   if (!data) return;
   const search = query.value.trim().toLowerCase();
-  const visible = data.ideas.filter(idea => (view === 'all' || idea.own || idea.roles.some(role => role.joined || sampleOffers.has(role.id))) &&
+  const visible = data.ideas.filter(idea => (view === 'all' || (savedOnly ? idea.saved : idea.saved || idea.own || idea.roles.some(role => role.joined || sampleOffers.has(role.id)))) &&
     (!category || category === idea.category) && `${idea.title} ${idea.city} ${idea.description}`.toLowerCase().includes(search));
   cards.innerHTML = visible.map(idea => {
     const [style, symbol] = styles[categories.indexOf(idea.category)] ?? styles[0];
@@ -45,10 +53,10 @@ function renderBoard() {
     const state = idea.attended ? 'Attendance confirmed' : idea.completed ? 'Completed' : spots ? `${spots} open ${spots === 1 ? 'spot' : 'spots'}` : 'All spots filled';
     return `<article class="card">
       <div class="card-band" data-category="${style}"><span class="category">${escape(idea.category)}</span><span class="category-symbol" aria-hidden="true">${symbol}</span></div>
-      <div class="card-content"><p class="city">${escape(idea.city)}${idea.sample ? ' · Sample idea' : ''}</p>
+      <div class="card-content"><p class="city">${escape(idea.city)}${idea.eventDate ? ` · ${escape(dateLabel(idea.eventDate))}` : ''}${idea.sample ? ' · Sample idea' : ''}</p>
         <h3><a href="#idea-${escape(idea.id)}">${escape(idea.title)}</a></h3><p class="summary">${escape(idea.description)}</p>
         <div class="card-bottom"><span class="availability">${state}</span><a class="idea-link" href="#idea-${escape(idea.id)}">View idea</a></div></div></article>`;
-  }).join('') || `<p class="empty">${view === 'mine' && !category && !search ? 'Your posted ideas and volunteer offers will appear here.' : 'No ideas match your search.'}</p>`;
+  }).join('') || `<p class="empty">${view === 'mine' && !category && !search ? (savedOnly ? 'Save an idea from Explore to find it here.' : 'Your posted, joined, and saved ideas will appear here.') : 'No ideas match your search.'}</p>`;
 }
 
 async function refresh() {
@@ -65,10 +73,6 @@ function show(markup) {
   heading.focus();
 }
 
-function signInPrompt(returnTo) {
-  show(`<h2 class="dialog-title" id="dialog-title">Sign in to take part</h2><p class="dialog-intro">Use your ChatGPT account to post an idea or offer to help.</p><a class="button primary" target="_top" href="${signIn}${encodeURIComponent(returnTo)}">Sign in with ChatGPT</a>`);
-}
-
 function showIdea(idea) {
   const roles = idea.roles.map(role => {
     const joined = role.joined || sampleOffers.has(role.id);
@@ -81,13 +85,13 @@ function showIdea(idea) {
   }).join('');
   show(`<p class="city">${escape(idea.category)} · ${escape(idea.city)}${idea.completed ? ' · Completed' : ''}</p>
     <h2 class="dialog-title" id="dialog-title">${escape(idea.title)}</h2>
-    <p class="dialog-intro">${escape(idea.description)}</p><p class="note">${idea.sample ? 'Sample idea. You can try a role here to see how volunteering works.' : `Organized by ${escape(idea.organizer)}`}</p>
+    <p class="dialog-intro">${escape(idea.description)}</p><p class="note">${idea.sample ? 'Sample idea. You can try a role here to see how volunteering works.' : `Organized by ${escape(idea.organizer)}`}${idea.eventDate ? ` · ${escape(dateLabel(idea.eventDate))}` : ''}</p>
     <p class="label">${idea.completed ? 'Volunteer roles' : 'Ways to help'}</p>
     ${idea.own && idea.completed ? '<p class="note">Confirm only the volunteers you saw at the event. Each person earns points once per event.</p>' : ''}
     ${idea.attended ? '<p class="note">Your organizer confirmed your attendance. Your points appear on your profile.</p>' : ''}
     <div class="role-list">${roles}</div>
     <p class="error" role="alert" id="dialog-error" hidden></p>
-    ${idea.own && !idea.completed ? '<div class="form-actions"><button class="button secondary" data-complete>Mark idea complete</button></div>' : ''}`);
+    ${!idea.sample ? `<div class="form-actions"><button class="button secondary" type="button" data-save>${idea.saved ? 'Remove from saved' : 'Save idea'}</button>${idea.own && !idea.completed ? '<button class="button primary" data-complete>Mark idea complete</button>' : ''}</div>` : ''}`);
   content.onclick = async event => {
     const control = event.target.closest('button');
     if (!control) return;
@@ -101,10 +105,10 @@ function showIdea(idea) {
       return;
     }
     if (control.dataset.join) {
-      if (!data.signedIn) return signInPrompt(`/#idea-${idea.id}`);
       return showOffer(idea, idea.roles.find(role => role.id === roleId));
     }
     if (control.dataset.leave) return mutate(control, `/api/roles/${roleId}/offer`, 'DELETE', undefined, idea.id, 'Volunteer offer withdrawn.');
+    if (control.hasAttribute('data-save')) return mutate(control, `/api/ideas/${idea.id}/save`, idea.saved ? 'DELETE' : 'POST', idea.saved ? undefined : {}, idea.id, idea.saved ? 'Idea removed from saved.' : 'Idea saved to your activity.');
     if (control.dataset.attendance) {
       const confirmed = control.dataset.confirmed === 'true';
       return mutate(control, `/api/ideas/${idea.id}/attendance/${control.dataset.attendance}`, confirmed ? 'DELETE' : 'POST', confirmed ? undefined : {}, idea.id, confirmed ? 'Attendance cleared.' : 'Attendance confirmed.');
@@ -138,13 +142,14 @@ function showOffer(idea, role) {
 }
 
 function showPost() {
-  if (data && !data.signedIn) return signInPrompt('/#post');
   if (!data) { announce('The community board is still loading. Please try again.'); return; }
   show(`<h2 class="dialog-title" id="dialog-title">Post an idea</h2><p class="dialog-intro">Tell people what you want to do and how they can pitch in.</p>
-    <form id="post-form"><label class="field">Idea title<input name="title" placeholder="A day at the mela" maxlength="80" required></label>
+    <form id="post-form"><label class="field">Start from an idea<select name="starter"><option value="">Start from scratch</option>${starters.map((item,index) => `<option value="${index}">${escape(item.title)}</option>`).join('')}</select></label>
+    <label class="field">Idea title<input name="title" placeholder="A day at the mela" maxlength="80" required></label>
     <div class="two"><label class="field">City or neighbourhood<input name="city" maxlength="70" required></label>
     <label class="field">Category<select name="category" required><option value="">Select a category</option>${categories.map(name => `<option>${escape(name)}</option>`).join('')}</select></label></div>
-    <label class="field">Organizer name<input name="organizer" maxlength="60" required></label>
+    <div class="two"><label class="field">Organizer name<input name="organizer" maxlength="60" required></label>
+    <label class="field">Event date (optional)<input name="eventDate" type="date"></label></div>
     <label class="field">What are you planning?<textarea name="description" maxlength="1500" required></textarea></label>
     <fieldset class="fieldset"><legend>Volunteer roles</legend><div id="post-roles"></div><button class="button secondary small" data-add-role type="button">Add another role</button></fieldset>
     <p class="error" id="dialog-error" role="alert" hidden></p><div class="form-actions"><button class="button primary" type="submit">Post idea</button></div></form>`);
@@ -161,14 +166,24 @@ function showPost() {
     updateRoles();
   };
   addRole();
+  const postForm = document.querySelector('#post-form');
+  postForm.elements.starter.onchange = event => {
+    const starter = starters[event.target.value];
+    if (!starter) return;
+    for (const field of ['title', 'category', 'description']) {
+      if (!postForm.elements[field].value) postForm.elements[field].value = starter[field];
+    }
+    const firstRole = rows.querySelector('[name=role]');
+    if (!firstRole.value) firstRole.value = starter.role;
+  };
   content.onclick = event => {
     if (event.target.closest('[data-add-role]')) { addRole(); rows.lastElementChild.querySelector('input').focus(); }
     if (event.target.closest('[data-remove-role]')) { event.target.closest('.post-role').remove(); updateRoles(); add.focus(); }
   };
-  document.querySelector('#post-form').onsubmit = event => {
+  postForm.onsubmit = event => {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
-    const body = Object.fromEntries(['title', 'city', 'category', 'organizer', 'description'].map(key => [key, form.get(key)]));
+    const body = Object.fromEntries(['title', 'city', 'category', 'organizer', 'description', 'eventDate'].map(key => [key, form.get(key)]));
     body.roles = form.getAll('role').map((title, index) => ({ title, capacity: Number(form.getAll('capacity')[index]) }));
     mutate(event.submitter, '/api/ideas', 'POST', body, null, 'Your idea is on the board.');
   };
@@ -199,6 +214,13 @@ function openHash() {
 }
 
 document.querySelectorAll('[data-post]').forEach(button => { button.onclick = () => showPost(); });
+document.querySelectorAll('[data-saved-filter]').forEach(button => {
+  button.onclick = () => {
+    savedOnly = button.dataset.savedFilter === 'saved';
+    history.replaceState(null, '', savedOnly ? '/activity?filter=saved' : '/activity');
+    renderBoard();
+  };
+});
 filters.onclick = event => {
   const filter = event.target.closest('[data-filter]');
   if (!filter) return;

@@ -6,11 +6,11 @@ import worker from './dist/server/index.js';
 
 const host = '127.0.0.1';
 const port = Number(process.env.SAATH_PORT ?? 3000);
-const user = process.env.SAATH_DEV_USER ?? 'local-organizer';
+const user = process.env.SAATH_DEV_USER;
 if (!Number.isInteger(port) || port < 1 || port > 65535) {
   throw new Error('SAATH_PORT must be an integer from 1 to 65535.');
 }
-if (!/^[a-z0-9_-]{1,80}$/i.test(user)) {
+if (user && !/^[a-z0-9_-]{1,80}$/i.test(user)) {
   throw new Error('SAATH_DEV_USER must use letters, numbers, hyphens or underscores.');
 }
 
@@ -63,15 +63,19 @@ const server = createServer(async (incoming, outgoing) => {
   }
   try {
     const headers = new Headers(incoming.headers);
-    headers.set('oai-authenticated-user-id', user);
-    headers.set('oai-authenticated-user-email', `${user}@example.test`);
     const init = { method: incoming.method, headers };
     if (incoming.method !== 'GET' && incoming.method !== 'HEAD') {
       init.body = Readable.toWeb(incoming);
       init.duplex = 'half';
     }
     const request = new Request(`http://${incoming.headers.host}${incoming.url}`, init);
-    const response = await worker.fetch(request, { DB: db });
+    const response = await worker.fetch(request, {
+      DB: db,
+      localAuth: {
+        account: user ? { id: user, email: `${user}@example.test`, name: user } : null,
+        sendLink: async (_email, url) => console.log(`\n[Saath local email] ${url}\n`),
+      },
+    });
     outgoing.writeHead(response.status, Object.fromEntries(response.headers));
     outgoing.end(Buffer.from(await response.arrayBuffer()));
   } catch (error) {
@@ -81,4 +85,4 @@ const server = createServer(async (incoming, outgoing) => {
   }
 });
 
-server.listen(port, host, () => console.log(`Saath is running at http://${host}:${port} as ${user}`));
+server.listen(port, host, () => console.log(`Saath is running at http://${host}:${port}${user ? ` as test user ${user}` : ''}`));

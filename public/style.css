@@ -43,9 +43,24 @@ dialog{width:min(630px,calc(100% - 26px));max-height:calc(100% - 30px);border:1p
 .offer-list{padding:0;list-style:none}
 .offer-list li{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:7px 0;border-top:1px solid var(--line)}
 .offer-list li span{overflow-wrap:anywhere;min-width:0}
+.activity-switch{display:flex;gap:8px;padding:5px;border-radius:999px;background:#f0e6ef;width:fit-content;max-width:100%}
+.activity-switch .filter{border-color:transparent}
+.member-hero{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:clamp(12px,3vw,24px);padding:clamp(17px,4vw,39px);border-radius:20px;color:#fff3e7;background:radial-gradient(circle at 95% 10%,#704366,#36213f 60%);margin-bottom:17px}
+.member-hero h1{font-size:clamp(1.9rem,5vw,3.8rem);overflow-wrap:anywhere}
+.member-hero p{margin:7px 0 0;color:#ead9e9;overflow-wrap:anywhere}
+.member-avatar{width:clamp(50px,10vw,82px);aspect-ratio:1;display:grid;place-items:center;border:1px solid #cca6b5;border-radius:17px;background:#f7c38f;color:#3e2543;font:600 clamp(1.4rem,5vw,2.5rem)/1 var(--serif)}
+.member-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:19px}
+.member-stats .page-panel{display:grid;gap:6px;padding:clamp(12px,2.7vw,22px)}
+.member-stats strong{font:600 clamp(1.7rem,4vw,2.7rem)/1 var(--serif);color:var(--purple)}
+.member-stats a,.member-stats span{font-weight:600;font-size:.88rem;color:var(--muted)}
+.member-stats a{text-decoration:underline;text-underline-offset:3px}
+.member-sidebar{display:grid;gap:15px}
 @media(max-width:730px){
   .topbar{flex-wrap:wrap;padding-top:10px;column-gap:12px;row-gap:2px}
   .topbar nav{order:3;flex-basis:100%;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;text-align:center}
   .topbar .nav-link{display:block;padding:11px 2px;font-size:clamp(.75rem,3.2vw,.9rem);min-height:44px}
   .workspace-grid{grid-template-columns:minmax(0,1fr)}
+  .member-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .member-hero{grid-template-columns:auto minmax(0,1fr)}
+  .member-hero button{grid-column:2;justify-self:start}
 }

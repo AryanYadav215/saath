@@ -17,12 +17,21 @@
     <a class="button primary small" href="/#post">Post an idea</a>
   </div></header>
   <main class="wrap workspace-page">
-    <div class="page-heading"><h1>My profile</h1><p>Choose how your name and location appear on the leaderboard.</p></div>
+    <section class="member-hero" aria-labelledby="member-name">
+      <div class="member-avatar" id="member-avatar" aria-hidden="true">✿</div>
+      <div><h1 id="member-name">My profile</h1><p id="member-location">Your place in the Saath community.</p></div>
+      <button type="button" id="logout" class="button ghost">Log out</button>
+    </section>
+    <div class="member-stats" aria-label="Your community activity">
+      <div class="page-panel"><strong id="points">—</strong><span>Community points</span></div>
+      <div class="page-panel"><strong id="event-count">—</strong><span>Events attended</span></div>
+      <div class="page-panel"><strong id="project-count">—</strong><span>Ideas posted</span></div>
+      <div class="page-panel"><strong id="saved-count">—</strong><a href="/activity?filter=saved">Saved ideas</a></div>
+    </div>
     <div class="workspace-grid">
       <section class="page-panel" aria-labelledby="details"><h2 id="details">Profile details</h2>
         <p id="status" role="status">Loading profile…</p>
-        <form id="profile-form" hidden>
-          <label class="field">Account email<input id="email" type="email" readonly></label>
+        <form id="profile-form" method="post" hidden>
           <label class="field">Display name<input name="name" maxlength="60" required></label>
           <div class="two">
             <label class="field">Area or city<input name="city" maxlength="70" placeholder="Jaipur" required></label>
@@ -33,9 +42,15 @@
           <div class="form-actions"><button class="button primary" type="submit">Save profile</button></div>
         </form>
       </section>
-      <aside class="page-panel points-panel" aria-labelledby="impact"><h2 id="impact">Community points</h2><strong id="points">—</strong>
-        <p id="points-detail">Organizers confirm who attended after an event.</p><a class="idea-link" href="/leaderboard">See the leaderboard</a>
-      </aside>
+      <div class="member-sidebar">
+        <section class="page-panel" aria-labelledby="security"><h2 id="security">Account</h2>
+          <label class="field">Sign-in email<input id="email" type="email" readonly></label>
+          <p class="note">Use this address to request a new sign-in link.</p>
+        </section>
+        <aside class="page-panel points-panel" aria-labelledby="impact"><h2 id="impact">Earn points by showing up</h2>
+          <p id="points-detail">Organizers confirm who attended after an event.</p><a class="idea-link" href="/leaderboard">See the leaderboard</a>
+        </aside>
+      </div>
     </div>
   </main>
 </body>

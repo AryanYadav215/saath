@@ -1,7 +1,7 @@
 export async function request(path, options) {
   const response = await fetch(path, options);
   if (response.status === 401) {
-    location.assign(`/signin-with-chatgpt?return_to=${encodeURIComponent(location.pathname)}`);
+    location.assign('/login');
     throw new Error('Please sign in to continue.');
   }
   const payload = await response.json();

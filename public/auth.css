@@ -1,0 +1,19 @@
+.auth-page{min-height:100dvh;background:radial-gradient(ellipse at 0 95%,#f6e2d5,transparent 50%),var(--paper)}
+.auth-header,.auth-main{width:min(1120px,calc(100% - 64px));margin-inline:auto}
+.auth-header{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:83px;border-bottom:1px solid var(--line)}
+.auth-main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);align-items:stretch;min-height:min(600px,calc(100dvh - 140px));margin-block:28px 34px;background:var(--white);border:1px solid var(--line);border-radius:24px;overflow:hidden;box-shadow:0 16px 50px #3b23450d}
+.auth-main-single{grid-template-columns:minmax(0,1fr);max-width:600px;min-height:0}
+.auth-card{align-self:center;padding:clamp(26px,5vw,70px);min-width:0}
+.auth-card h1{color:var(--deep);font:600 clamp(2.45rem,5vw,4rem)/1.02 var(--serif);letter-spacing:-.065em;margin:0 0 14px}
+.auth-card>p:not(.auth-status){color:var(--muted);margin:0 0 24px}
+.auth-card .field{font-size:.95rem;margin-bottom:17px}
+.auth-card .field input{min-height:49px}
+.auth-submit{width:100%;min-height:49px;margin-top:5px}
+.auth-status{margin:12px 0;color:var(--purple);font-weight:600}
+.auth-status:empty{margin:0}
+.auth-card .auth-links{display:flex;justify-content:space-between;flex-wrap:wrap;gap:7px 16px;margin:23px 0 0;font-size:.93rem}
+.auth-links a{color:#613668;font-weight:700;text-decoration:underline;text-underline-offset:3px}
+.auth-art{display:grid;align-items:end;min-height:460px;background:linear-gradient(0deg,#2b1835 6%,#2b18359c 50%,#2b183512 87%),url('/mela.jpg') center/cover,#45264b;color:#fff6eb;padding:clamp(25px,4vw,56px)}
+.auth-art h2{font:600 clamp(2.45rem,4.8vw,4.1rem)/1 var(--serif);letter-spacing:-.05em;margin:0 0 10px;max-width:13ch}
+.auth-art p{margin:0;max-width:42ch;color:#fcdfce}
+@media(max-width:740px){.auth-header,.auth-main{width:calc(100% - 30px)}.auth-header{min-height:68px}.auth-main{grid-template-columns:1fr;min-height:0;margin-block:18px 28px}.auth-art{min-height:220px;background-position:center 57%;padding:23px}.auth-art h2{font-size:2.05rem}.auth-card{padding:25px}}
