@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>My activity · Saath</title>
+  <link rel="stylesheet" href="/style.css">
+  <script defer src="/app.js"></script>
+</head>
+<body>
+  <header class="header"><div class="wrap topbar">
+    <a class="brand" href="/" aria-label="Saath home"><span class="brand-mark" aria-hidden="true">✿</span>saath<span class="brand-dot">.</span></a>
+    <nav aria-label="Main navigation">
+      <a class="nav-link" href="/">Explore</a><a class="nav-link selected" href="/activity" aria-current="page">Activity</a>
+      <a class="nav-link" href="/leaderboard">Leaderboard</a><a class="nav-link" href="/profile">Profile</a>
+    </nav>
+    <button class="button primary small" data-post>Post an idea</button>
+  </div></header>
+  <main class="wrap workspace-page">
+    <section id="ideas" class="board" aria-labelledby="board-title">
+      <div class="board-heading"><div><h1 id="board-title">My activity</h1><p id="board-description">Ideas you’ve posted and roles you’ve offered to help with.</p></div>
+        <label class="search"><span aria-hidden="true">⌕</span><input id="query" type="search" placeholder="Search your activity" aria-label="Search your activity"></label>
+      </div>
+      <div class="filters" aria-label="Filter ideas" id="filters"></div>
+      <div id="cards" class="cards" aria-busy="true"><p class="empty">Loading your activity…</p></div>
+    </section>
+  </main>
+  <dialog id="dialog" aria-labelledby="dialog-title"><div class="dialog-body"><button type="button" class="close" data-close aria-label="Close dialog">×</button><div id="dialog-content"></div></div></dialog>
+  <div class="toast" id="toast" role="status" hidden></div>
+</body>
+</html>
