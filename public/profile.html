@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>My profile · Saath</title>
+  <link rel="stylesheet" href="/style.css">
+  <script type="module" src="/profile.js"></script>
+</head>
+<body>
+  <header class="header"><div class="wrap topbar">
+    <a class="brand" href="/" aria-label="Saath home"><span class="brand-mark" aria-hidden="true">✿</span>saath<span class="brand-dot">.</span></a>
+    <nav aria-label="Main navigation">
+      <a class="nav-link" href="/">Explore</a><a class="nav-link" href="/activity">Activity</a>
+      <a class="nav-link" href="/leaderboard">Leaderboard</a><a class="nav-link selected" href="/profile" aria-current="page">Profile</a>
+    </nav>
+    <a class="button primary small" href="/#post">Post an idea</a>
+  </div></header>
+  <main class="wrap workspace-page">
+    <div class="page-heading"><h1>My profile</h1><p>Choose how your name and location appear on the leaderboard.</p></div>
+    <div class="workspace-grid">
+      <section class="page-panel" aria-labelledby="details"><h2 id="details">Profile details</h2>
+        <p id="status" role="status">Loading profile…</p>
+        <form id="profile-form" hidden>
+          <label class="field">Account email<input id="email" type="email" readonly></label>
+          <label class="field">Display name<input name="name" maxlength="60" required></label>
+          <div class="two">
+            <label class="field">Area or city<input name="city" maxlength="70" placeholder="Jaipur" required></label>
+            <label class="field">State or region<input name="region" maxlength="70" placeholder="Rajasthan" required></label>
+          </div>
+          <label class="field">Country code<input name="country" maxlength="2" minlength="2" pattern="[A-Za-z]{2}" placeholder="IN" required></label>
+          <label class="check"><input name="ranked" type="checkbox"> Show my name, location and points on the leaderboard</label>
+          <div class="form-actions"><button class="button primary" type="submit">Save profile</button></div>
+        </form>
+      </section>
+      <aside class="page-panel points-panel" aria-labelledby="impact"><h2 id="impact">Community points</h2><strong id="points">—</strong>
+        <p id="points-detail">Organizers confirm who attended after an event.</p><a class="idea-link" href="/leaderboard">See the leaderboard</a>
+      </aside>
+    </div>
+  </main>
+</body>
+</html>
