@@ -29,12 +29,15 @@ async function pilotEnquiry(db, account, body) {
 }
 
 async function moderationQueue(db) {
-  const [reports, enquiries] = await db.batch([
+  const [reports, enquiries, posts] = await db.batch([
     db.prepare(`SELECT r.id, r.reason, r.details, r.status, r.created_at AS createdAt, i.title, i.hidden, i.id AS ideaId
       FROM reports r JOIN ideas i ON i.id = r.idea_id ORDER BY (r.status = 'open') DESC, r.created_at DESC LIMIT 100`),
-    db.prepare('SELECT id, email, organization, description, created_at AS createdAt FROM pilot_enquiries ORDER BY created_at DESC LIMIT 100'),
+    db.prepare(`SELECT e.id,e.email,e.organization,e.description,e.created_at AS createdAt,COALESCE(p.active,0) AS active
+      FROM pilot_enquiries e LEFT JOIN organization_plans p ON p.account_id=e.account_id ORDER BY e.created_at DESC LIMIT 100`),
+    db.prepare(`SELECT id,kind,title,body,city,author_name AS author,status,media_type AS mediaType
+      FROM feed_posts WHERE status != 'removed' ORDER BY (status='pending') DESC,created_at DESC LIMIT 60`),
   ]);
-  return json({ reports: reports.results, enquiries: enquiries.results });
+  return json({ reports: reports.results, enquiries: enquiries.results, posts: posts.results });
 }
 
 async function moderate(db, reportId, action) {

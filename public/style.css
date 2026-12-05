@@ -82,6 +82,7 @@ dialog{width:min(630px,calc(100% - 26px));max-height:calc(100% - 30px);border:1p
 @media(max-width:730px){
   .topbar{flex-wrap:wrap;padding-top:10px;column-gap:12px;row-gap:2px}
   .topbar nav{order:3;flex-basis:100%;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;text-align:center}
+  .topbar nav:has(a:nth-child(5)){grid-template-columns:repeat(3,minmax(0,1fr))}
   .topbar .nav-link{display:block;padding:11px 2px;font-size:clamp(.75rem,3.2vw,.9rem);min-height:44px}
   .workspace-grid{grid-template-columns:minmax(0,1fr)}
   .member-stats{grid-template-columns:repeat(2,minmax(0,1fr))}

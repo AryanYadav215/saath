@@ -1,4 +1,5 @@
 import { readdir, readFile } from 'node:fs/promises';
+import { localMedia } from './local-media.mjs';
 import { createServer } from 'node:http';
 import { Readable } from 'node:stream';
 import { DatabaseSync } from 'node:sqlite';
@@ -53,6 +54,7 @@ const db = {
 };
 
 const allowedHosts = new Set([`${host}:${port}`, `localhost:${port}`]);
+const media = localMedia(new URL('./.saath-media/', import.meta.url));
 const server = createServer(async (incoming, outgoing) => {
   if (!allowedHosts.has(incoming.headers.host) || !incoming.url?.startsWith('/') || incoming.url.startsWith('//')) {
     outgoing.writeHead(400).end('Use the local Saath address.');
@@ -68,6 +70,7 @@ const server = createServer(async (incoming, outgoing) => {
     const request = new Request(`http://${incoming.headers.host}${incoming.url}`, init);
     const response = await worker.fetch(request, {
       DB: db,
+      MEDIA: media,
       SAATH_ADMIN_EMAILS: process.env.SAATH_ADMIN_EMAILS,
       localAuth: {
         account: user ? { id: user, email: `${user}@example.test`, name: user } : null,

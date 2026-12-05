@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Community feed · Saath</title><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/community.css"><script type="module" src="/feed.js"></script></head>
+<body><header class="header"><div class="wrap topbar">
+  <a class="brand" href="/feed" aria-label="Saath home"><span class="brand-mark" aria-hidden="true">✿</span>saath<span class="brand-dot">.</span></a>
+  <nav aria-label="Main navigation"><a class="nav-link selected" href="/feed" aria-current="page">Feed</a><a class="nav-link" href="/">Explore</a><a class="nav-link" href="/activity">Activity</a><a class="nav-link" href="/leaderboard">Leaderboard</a><a class="nav-link" href="/profile">Profile</a><a class="nav-link" href="/opportunities">Paid roles</a></nav>
+  <button class="button primary small" type="button" id="new-feed-post">Post an update</button>
+</div></header>
+<main class="wrap workspace-page"><section class="community-hero" aria-labelledby="feed-title"><div><h1 id="feed-title">Community feed</h1><p id="feed-place">See what your neighbours are doing and what help they need.</p></div><a href="/#post" class="button warm">Start an idea</a></section>
+  <div class="community-grid"><section aria-labelledby="recent-title"><div class="community-head"><h2 id="recent-title">Recent activity</h2><div class="filters"><button class="filter" data-scope="nearby" aria-pressed="true" type="button">Near me</button><button class="filter" data-scope="all" aria-pressed="false" type="button">All areas</button></div></div>
+  <p id="feed-status" role="status">Loading…</p><a class="button secondary" id="feed-profile" href="/profile" hidden>Set my location</a><div class="feed-list" id="feed-list"></div></section>
+  <aside class="community-stack"><section class="page-panel"><h2>Your updates</h2><div class="community-stack" id="own-posts"></div></section><section class="page-panel"><h2>Responses to your appeals</h2><div class="community-stack" id="appeal-inbox"></div></section><section class="page-panel"><h2>Paid volunteer roles</h2><p>Find paid opportunities from organizations and check how many points you need to apply.</p><a href="/opportunities" class="idea-link">Explore paid roles</a></section></aside></div>
+</main>
+<dialog id="feed-dialog" aria-labelledby="feed-dialog-title"><div class="dialog-body"><button type="button" class="close" id="feed-close" aria-label="Close dialog">×</button><h2 class="dialog-title" id="feed-dialog-title">Post an update</h2>
+  <form id="feed-form" method="post" enctype="multipart/form-data">
+    <label class="field">Update type<select name="kind"><option value="event">Event photo</option><option value="help">Help appeal</option></select></label>
+    <label class="field" id="feed-event-label">Event<select name="ideaId"></select></label><p class="note" id="feed-event-empty" hidden>Post a photo from an event you organized or attended with confirmed attendance.</p>
+    <label class="field">Title<input name="title" maxlength="100" required></label>
+    <label class="field">What happened or what help is needed?<textarea name="body" maxlength="1400" required></textarea></label>
+    <label class="field">Photo or video<input id="feed-media" name="media" type="file" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm"></label><p class="note">One JPG, PNG, WebP, MP4 or WebM file up to 12 MB. An event update needs a photo.</p>
+    <label class="check"><input type="checkbox" name="consent" value="yes" required> I have permission to share this. I’ve left out home addresses and private contact details, and I’m sharing identifying footage of a person only with their permission.</label>
+    <p class="note">A moderator reviews your update before it appears. Protect children’s privacy and leave out identifying footage if you can describe the need without it. For an immediate emergency, use your local emergency services.</p>
+    <div class="form-actions"><button type="submit" class="button primary">Submit for review</button></div>
+  </form><p id="feed-form-status" role="status"></p>
+</div></dialog></body></html>

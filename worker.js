@@ -199,6 +199,14 @@ async function api(request, env, pathname) {
   const signedIn = await sessionAccount(request, env);
   if (!signedIn) return fail('Sign in to continue.', 401);
   const user = signedIn.id;
+  if (pathname === '/api/feed' && method === 'GET') return feedOverview(db, signedIn, new URL(request.url).searchParams.get('scope') === 'all' ? 'all' : 'nearby');
+  if (pathname === '/api/feed' && method === 'POST') {
+    if (origin !== ownOrigin) return fail('Invalid request origin.', 403);
+    return createFeedPost(request, env, signedIn);
+  }
+  if (pathname === '/api/opportunities' && method === 'GET') return opportunities(db, signedIn);
+  const media = pathname.match(/^\/api\/feed\/([a-f0-9-]{36})\/media$/);
+  if (media && method === 'GET') return serveFeedMedia(request, env, signedIn, media[1]);
   const event = pathname.match(eventApiPath);
   if (event && method === 'GET') return getEvent(db, user, event[1]);
   if (method === 'GET' && pathname === '/api/ideas') return json({ signedIn: true, ideas: [...await list(db, user), ...examples] });
@@ -220,6 +228,29 @@ async function api(request, env, pathname) {
   if (method === 'POST' && pathname === '/api/profile') {
     if (!await allowAction(db, user, 'profile', 20)) return fail('Too many updates. Please try again later.', 429);
     return saveProfile(db, user, body);
+  }
+  if (pathname === '/api/opportunities' && method === 'POST') return postPaidRole(db, signedIn, body);
+  const paid = pathname.match(/^\/api\/opportunities\/([a-f0-9-]{36})\/(apply|close)$/);
+  if (paid && method === 'POST') {
+    if (paid[2] === 'apply') return applyPaidRole(db, signedIn, paid[1], body);
+    const changed = await db.prepare('UPDATE paid_roles SET closed=1 WHERE id=? AND account_id=?').bind(paid[1],user).run();
+    return changed.meta.changes ? json({ ok: true }) : fail('You can only close your own listings.', 403);
+  }
+  const update = pathname.match(/^\/api\/feed\/([a-f0-9-]{36})(\/respond)?$/);
+  if (update && update[2] && method === 'POST') return respondToAppeal(db, signedIn, update[1], body);
+  if (update && !update[2] && method === 'DELETE') {
+    const changed = await db.prepare("UPDATE feed_posts SET status='removed' WHERE id=? AND author_id=?").bind(update[1],user).run();
+    if (!changed.meta.changes) return fail('You can only remove your own posts.', 403);
+    if (env.MEDIA) await env.MEDIA.delete(update[1]).catch(() => {});
+    return json({ ok: true });
+  }
+  const ops = pathname.match(/^\/api\/admin\/(feed|plans)\/([a-f0-9-]{36})$/);
+  if (ops && method === 'POST') {
+    if (!isAdmin(env, signedIn)) return fail('Administrator access is required.', 403);
+    if (ops[1] === 'plans') return setOrganizationPlan(db, ops[2], body);
+    if (!['approved','rejected'].includes(body.status)) return fail('Choose whether to publish the post.');
+    const changed = await db.prepare("UPDATE feed_posts SET status=? WHERE id=? AND status!='removed'").bind(body.status,ops[2]).run();
+    return changed.meta.changes ? json({ ok: true }) : fail('Post not found.', 404);
   }
   const detailEdit = pathname.match(/^\/api\/ideas\/([a-f0-9-]{36})\/details$/);
   if (detailEdit && method === 'POST') {
@@ -252,7 +283,7 @@ async function api(request, env, pathname) {
   }
   const completion = pathname.match(/^\/api\/ideas\/([\da-f-]{36})\/complete$/);
   if (request.method === 'POST' && completion) {
-    const result = await env.DB.prepare('UPDATE ideas SET completed = 1 WHERE id = ? AND owner_id = ? AND hidden = 0').bind(completion[1], user).run();
+    const result = await env.DB.prepare('UPDATE ideas SET completed = 1, completed_at = COALESCE(completed_at, CURRENT_TIMESTAMP) WHERE id = ? AND owner_id = ? AND hidden = 0').bind(completion[1], user).run();
     return result.meta.changes ? json({ ok: true }) : fail('You can only close your own idea.', 403);
   }
   const role = pathname.match(/^\/api\/roles\/([\da-f-]{36})\/offer$/);

@@ -7,8 +7,8 @@ const edit = document.querySelector('[data-edit-email]');
 const preview = document.querySelector('#local-reset-link');
 const mode = form.dataset.auth;
 const requestedPage = new URLSearchParams(location.search).get('next') || '';
-const next = /^\/ideas\/(?:mela|garden|books|[a-f0-9-]{36})$/.test(requestedPage) ? requestedPage : '/';
-if (next !== '/') {
+const next = /^\/ideas\/(?:mela|garden|books|[a-f0-9-]{36})$/.test(requestedPage) ? requestedPage : '/feed';
+if (next !== '/feed') {
   for (const link of document.querySelectorAll('a[href="/login"], a[href="/signup"]')) link.href += `?next=${encodeURIComponent(next)}`;
 }
 const usesToken = mode === 'verify' || mode === 'reset';
@@ -39,7 +39,7 @@ form.addEventListener('submit', async event => {
     if (values.confirm !== undefined && values.confirm !== values.password) throw new Error('The passwords don’t match.');
     delete values.confirm;
     if (usesToken) values.token = token;
-    if (mode === 'signup' && next !== '/') values.next = next;
+    if (mode === 'signup' && next !== '/feed') values.next = next;
     const result = await request(`/api/auth/${mode}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(values) });
     if (result.signedIn) {
       location.replace(next);

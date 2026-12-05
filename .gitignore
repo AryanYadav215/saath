@@ -1,5 +1,6 @@
 dist/
 node_modules/
+.saath-media/
 .env
 .env.local
 *.sqlite

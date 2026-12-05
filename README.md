@@ -15,6 +15,14 @@ Post something you want to do for your community, list the help you need, and le
 
 Use **Activity** to find your projects, volunteer offers, and saved ideas. **Profile** shows your points and activity totals. Add your location and opt in if you want to appear on the **Leaderboard**. Area, state, and country rankings use your profile location.
 
+## Local feed and paid roles
+
+After login, **Feed** shows recent ideas, completed projects and approved updates near the location in your profile. Use **All areas** to browse farther afield. Organizers and volunteers with confirmed attendance can post a photo for their event. Members can also submit a help appeal with an optional short video. Each post goes to **Administration** for review. The feed displays a city and region, and offers of help go privately to the poster.
+
+Members can view **Paid roles**, check the listed INR pay and points threshold, and send an application. An administrator activates a company’s organization plan from its pilot enquiry. Only active plans can publish roles. Applications are visible only to the listing organization, which handles selection and payment. Activation is manual and there is no checkout or payout processing.
+
+Media is limited to a single JPEG, PNG, WebP, MP4 or WebM file up to 12 MB per post. The local server stores it in the ignored `.saath-media` directory. For production, bind a private Cloudflare R2 bucket as `MEDIA` and keep access through the authenticated Worker routes. Review identifying footage and consent before publishing, and keep help appeals to city-level information.
+
 **View event** opens a shareable event page with the organizer’s bio and Saath activity, the venue and local start time, the schedule, what to bring, accessibility details, and available roles. Organizers can add or update these details on open events. Volunteers can opt in from **Profile** to show their display name, bio, and confirmed attendance count on events they volunteer for. The event’s organizer gets the contact information the volunteer provides with their offer. The [How Saath works](http://127.0.0.1:3000/about) page explains the process and how Saath records attendance.
 
 Try **A day at the mela** on the board. In this sample idea, a local care home leads a fair outing for children, and neighbours can try offering to coordinate transport, arrange tickets, or prepare activity kits. Sample offers reset when you reload the page.

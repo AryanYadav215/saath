@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Paid volunteer roles · Saath</title><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/community.css"><script type="module" src="/opportunities.js"></script></head>
+<body><header class="header"><div class="wrap topbar"><a class="brand" href="/feed" aria-label="Saath home"><span class="brand-mark" aria-hidden="true">✿</span>saath<span class="brand-dot">.</span></a>
+  <nav aria-label="Main navigation"><a class="nav-link" href="/feed">Feed</a><a class="nav-link" href="/">Explore</a><a class="nav-link" href="/activity">Activity</a><a class="nav-link" href="/leaderboard">Leaderboard</a><a class="nav-link" href="/profile">Profile</a><a class="nav-link selected" href="/opportunities" aria-current="page">Paid roles</a></nav><a class="button primary small" href="/pricing">For organizations</a></div></header>
+<main class="wrap workspace-page"><section class="community-hero"><div><h1>Paid volunteer roles</h1><p>Compare the duties, pay and points requirement before applying. The organization handles selection and payment.</p></div><strong id="available-points"></strong></section>
+  <div class="community-grid"><section><div class="community-head"><h2>Opportunities</h2></div><p id="paid-status" role="status">Loading…</p><div id="paid-list" class="feed-list"></div></section>
+  <aside class="community-stack"><section class="page-panel" id="company"><h2>Post a paid role</h2><p id="company-note">An active organization plan is required.</p><a href="/pricing#pilot" id="plan-link" class="idea-link">Ask about an organization plan</a>
+    <form id="paid-form" method="post" hidden><label class="field">Role title<input name="title" required maxlength="90"></label><label class="field">City<input name="city" required maxlength="80"></label>
+    <label class="field">Duties and schedule<textarea name="description" required maxlength="1400"></textarea></label>
+    <div class="two"><label class="field">Pay (₹)<input name="amount" required type="number" min="1" max="1000000"></label><label class="field">Pay unit<select name="payUnit"><option value="shift">Per shift</option><option value="hour">Per hour</option></select></label></div>
+    <label class="field">Minimum Saath points<input name="minimumPoints" required type="number" min="0" max="100000" value="0"></label><p class="note">Use zero to welcome new volunteers.</p><button type="submit" class="button primary">Publish role</button><p id="paid-form-status" role="status"></p></form>
+  </section><section class="page-panel" id="candidate-panel" hidden><h2>Your applicants</h2><div id="candidates" class="community-stack"></div></section></aside></div>
+</main></body></html>

@@ -1,8 +1,10 @@
 import { request } from './api.js';
+import { control, mediaElement, post } from './community-ui.js';
 
 const status = document.querySelector('#admin-status');
 const reportList = document.querySelector('#reports');
 const enquiryList = document.querySelector('#enquiries');
+const feedList = document.querySelector('#feed-reviews');
 
 function element(tag, text, className) {
   const node = document.createElement(tag);
@@ -38,13 +40,36 @@ function reportItem(report) {
 function enquiryItem(enquiry) {
   const row = element('li', '');
   row.append(element('h3', enquiry.organization), element('p', enquiry.email, 'note'), element('p', enquiry.description));
+  row.append(element('p', enquiry.active ? 'Organization plan active' : 'Plan inactive', 'note'),
+    action(enquiry.active ? 'Deactivate organization plan' : 'Activate organization plan', `/api/admin/plans/${enquiry.id}`, { active: !enquiry.active }));
+  return row;
+}
+
+function action(label, path, values) {
+  return control(label, async event => {
+    const button = event.currentTarget;
+    button.disabled = true;
+    try { await post(path, values); await load(); status.textContent = 'Changes saved.'; }
+    catch (error) { status.textContent = error.message; button.disabled = false; }
+  });
+}
+
+function feedReview(item) {
+  const row = element('li', '');
+  row.append(element('h3', item.title), element('p', `${item.kind === 'help' ? 'Help appeal' : 'Event photo'} · ${item.author} · ${item.city} · ${item.status}`, 'note'), element('p', item.body, 'community-copy'));
+  if (item.mediaType) row.append(mediaElement(item.id,item.mediaType,item.title));
+  const actions = element('div','','review-actions');
+  if (item.status !== 'approved') actions.append(action('Publish to feed',`/api/admin/feed/${item.id}`,{status:'approved'}));
+  if (item.status !== 'rejected') actions.append(action('Decline or take down',`/api/admin/feed/${item.id}`,{status:'rejected'}));
+  row.append(actions);
   return row;
 }
 
 async function load() {
-  const { reports, enquiries } = await request('/api/admin');
+  const { reports, enquiries, posts } = await request('/api/admin');
   reportList.replaceChildren(...(reports.length ? reports.map(reportItem) : [element('li','No reports submitted.') ]));
   enquiryList.replaceChildren(...(enquiries.length ? enquiries.map(enquiryItem) : [element('li','No enquiries received.') ]));
+  feedList.replaceChildren(...(posts.length ? posts.map(feedReview) : [element('li','No feed posts to review.') ]));
   status.textContent = '';
 }
 
